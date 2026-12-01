@@ -3,11 +3,11 @@ package edu.sustech.xiangqi.controller;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
 import edu.sustech.xiangqi.view.BoardPanel;
-
-import javax.swing.SwingUtilities;
 import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 
 // 处理点击和选中状态
 public class ChessController extends MouseAdapter {
@@ -36,6 +36,11 @@ public class ChessController extends MouseAdapter {
     }
 
     private void handleClick(int row, int col) {
+        //防止对局结束还可以点击
+        if (board.getGameState() != Board.GameState.PLAYING) {
+            return;
+        }
+
         if (row == selectedRow && col == selectedCol) {
             clearSelection();
             return;
@@ -60,6 +65,24 @@ public class ChessController extends MouseAdapter {
         // 移动失败时保留选择，用户可以继续选择其他落点
         if (board.tryMove(selectedRow, selectedCol, row, col)) {
             clearSelection();
+            //判断对局的结束，同时弹出弹窗
+            boardPanel.repaint();
+            if (board.getGameState() == Board.GameState.RED_WIN) {
+                JOptionPane.showMessageDialog(
+                    null,
+                    "Red Wins!",
+                    "Game Over",
+                    JOptionPane.INFORMATION_MESSAGE
+                );
+            } else if (board.getGameState() == Board.GameState.BLACK_WIN) {
+                JOptionPane.showMessageDialog(
+                    boardPanel,
+                    "Black Wins!",
+                    "Game Over",
+                    JOptionPane.INFORMATION_MESSAGE
+                );
+            }
+
         }
     }
 
@@ -73,5 +96,13 @@ public class ChessController extends MouseAdapter {
         selectedRow = -1;
         selectedCol = -1;
         boardPanel.showSelection(-1, -1);
+    }
+    //重启游戏
+    public void restartGame() {
+        board.reset();
+        //重启游戏也要重启之前的点击状态
+        clearSelection();
+        //棋盘重新绘制
+        boardPanel.repaint();
     }
 }

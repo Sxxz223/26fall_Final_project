@@ -11,9 +11,12 @@ public final class ChessFrame extends JFrame {
 
     private final BoardPanel boardPanel;
 
+    private final JButton restartButton;
+
     public ChessFrame(Board board) {
         super("中国象棋");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        restartButton = new JButton("重新开始");
         boardPanel = new BoardPanel(board);
         //实现窗口居中：GridBagLayout 是布局管理器
         JPanel container = new JPanel(new GridBagLayout());
@@ -37,6 +40,14 @@ public final class ChessFrame extends JFrame {
         //允许调整窗口大小
         setResizable(true);
         setLocationRelativeTo(null);
+
+        restartButton.setBounds(500, 50, 80, 30);
+        boardPanel.add(restartButton);
+        
+    }
+
+    public JButton getRestartButton() {
+        return restartButton;
     }
 
     public BoardPanel getBoardPanel() {

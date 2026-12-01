@@ -176,6 +176,7 @@ public class GameStore {
             }
             board.restoreHistory(records);
             board.setTurn(redTurn);
+            board.resetGameState();
         }
     }
 

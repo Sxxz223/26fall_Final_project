@@ -17,6 +17,24 @@ import java.util.List;
 // 保存棋盘数据，并统一检查和执行移动
 
 public class Board {
+    //对局状态
+    public enum GameState {
+        PLAYING,
+        RED_WIN,
+        BLACK_WIN,
+        DRAW
+    }
+    private GameState gameState = GameState.PLAYING;
+
+    public GameState getGameState() {
+        return gameState;
+    }
+
+    //重置对局状态为进行中（读档恢复时使用）
+    public void resetGameState() {
+        gameState = GameState.PLAYING;
+    }
+
     // 定义棋盘大小
     public static final int ROWS = 10;
     public static final int COLS = 9;
@@ -98,6 +116,7 @@ public class Board {
         turn = true;
         history.clear();
         undoStack.clear();
+        gameState = GameState.PLAYING;
     }
 
     //当前是否轮到红方行动
@@ -120,6 +139,11 @@ public class Board {
 
     //
     public MoveResult tryMove(int fromRow, int fromCol, int toRow, int toCol) {
+        // 对局结束后不再接受走子
+        if (gameState != GameState.PLAYING) {
+            return MoveResult.ILLEGAL;
+        }
+
         if (!isInside(fromRow, fromCol) || !isInside(toRow, toCol)) {
             return MoveResult.ILLEGAL;
         }
@@ -145,6 +169,17 @@ public class Board {
 
         if (!piece.canMove(this, fromRow, fromCol, toRow, toCol)) {
             return MoveResult.ILLEGAL;
+        }
+
+        // 吃掉对方将/帅：对局结束，走子方获胜（不再切换回合）
+        if (target instanceof GeneralPiece) {
+            pieces[fromRow][fromCol] = null;
+            pieces[toRow][toCol] = piece;
+            undoStack.push(new UndoEntry(fromRow, fromCol, toRow, toCol, piece, target));
+            history.add(new MoveRecord(fromRow, fromCol, toRow, toCol,
+                    piece.isRed(), piece.getName(), target.getName()));
+            gameState = piece.isRed() ? GameState.RED_WIN : GameState.BLACK_WIN;
+            return MoveResult.SUCCESS;
         }
 
         // 先试走一步，检查走完后己方将/帅是否安全（不能送将）
@@ -181,6 +216,7 @@ public class Board {
         pieces[entry.fromRow][entry.fromCol] = entry.moved;
         history.remove(history.size() - 1);
         turn = entry.moved.isRed();
+        gameState = GameState.PLAYING;
         return true;
     }
 

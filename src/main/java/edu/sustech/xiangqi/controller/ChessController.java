@@ -68,7 +68,8 @@ public class ChessController extends MouseAdapter {
     }
 
     private void handleClick(int row, int col) {
-        if (gameEnded) {
+        // 对局结束（超时或吃将获胜）后不再响应点击
+        if (gameEnded || board.getGameState() != Board.GameState.PLAYING) {
             return;
         }
         if (row == selectedRow && col == selectedCol) {
@@ -99,6 +100,16 @@ public class ChessController extends MouseAdapter {
             updateStatus();
             updateCheckEffect();
             gameTimer.onMoveCompleted();
+
+            // 吃掉对方将/帅获胜：停止计时、锁定棋盘并弹出结果
+            if (board.getGameState() != Board.GameState.PLAYING) {
+                gameEnded = true;
+                gameTimer.stopClock();
+                String winner = board.getGameState() == Board.GameState.RED_WIN ? "红方" : "黑方";
+                statusLabel.setText("对局结束：" + winner + "获胜");
+                JOptionPane.showMessageDialog(boardPanel,
+                        winner + "获胜！", "对局结束", JOptionPane.INFORMATION_MESSAGE);
+            }
         } else if (result == Board.MoveResult.SELF_CHECK) {
             // 被将军时行走未能解除威胁，提示正在将军
             JOptionPane.showMessageDialog(boardPanel,

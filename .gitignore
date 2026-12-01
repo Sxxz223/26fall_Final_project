@@ -1,0 +1,11 @@
+# 运行时生成的用户数据
+users.txt
+
+# 编译输出
+*.class
+/bin/
+/out/
+
+# IDE
+.idea/
+*.iml

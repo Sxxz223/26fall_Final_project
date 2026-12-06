@@ -12,6 +12,7 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.RenderingHints;
 import javax.swing.JPanel;
+import javax.swing.Timer;
 
 // 绘制棋盘、棋子和选中效果
 public final class BoardPanel extends JPanel {
@@ -25,12 +26,22 @@ public final class BoardPanel extends JPanel {
     private int highlightedRow = -1;
     private int highlightedCol = -1;
 
+    // 被将军特效：将/帅位置红圈闪烁
+    private final Timer checkTimer;
+    private boolean checkFlashVisible = true;
+    private int checkRow = -1;
+    private int checkCol = -1;
+
     public BoardPanel(Board board) {
         this.board = board;
         setBackground(new Color(239, 218, 179));
         setPreferredSize(new Dimension(
                 MARGIN * 2 + CELL_SIZE * (Board.COLS - 1),
                 MARGIN * 2 + CELL_SIZE * (Board.ROWS - 1)));
+        checkTimer = new Timer(350, e -> {
+            checkFlashVisible = !checkFlashVisible;
+            repaint();
+        });
     }
 
     // 返回交叉点坐标
@@ -53,6 +64,23 @@ public final class BoardPanel extends JPanel {
         highlightedRow = row;
         highlightedCol = col;
 
+        repaint();
+    }
+
+    //被将军的将/帅位置，开始红圈闪烁特效
+    public void showCheck(int row, int col) {
+        checkRow = row;
+        checkCol = col;
+        checkFlashVisible = true;
+        checkTimer.start();
+        repaint();
+    }
+
+    //解除将军状态，停止闪烁
+    public void clearCheck() {
+        checkTimer.stop();
+        checkRow = -1;
+        checkCol = -1;
         repaint();
     }
 
@@ -119,6 +147,14 @@ public final class BoardPanel extends JPanel {
                 g.setColor(piece.isRed() ? new Color(177, 43, 39) : new Color(43, 43, 43));
                 g.setFont(new Font(Font.SERIF, Font.BOLD, 28));
                 drawCenteredText(g, piece.getName(), x, y);
+
+                // 被将军特效：红圈闪烁
+                if (row == checkRow && col == checkCol && checkFlashVisible) {
+                    g.setColor(new Color(230, 30, 30));
+                    g.setStroke(new BasicStroke(4));
+                    int radius = PIECE_RADIUS + 8;
+                    g.drawOval(x - radius, y - radius, radius * 2, radius * 2);
+                }
             }
         }
     }

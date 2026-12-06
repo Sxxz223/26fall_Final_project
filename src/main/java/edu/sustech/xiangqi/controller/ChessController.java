@@ -2,25 +2,57 @@ package edu.sustech.xiangqi.controller;
 
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
+import edu.sustech.xiangqi.save.GameStore;
+import edu.sustech.xiangqi.timer.GameTimer;
 import edu.sustech.xiangqi.view.BoardPanel;
 
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.Color;
 import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.File;
+import java.io.IOException;
 
-// 处理点击和选中状态
+// 处理点击和选中状态，并驱动对局计时
 public class ChessController extends MouseAdapter {
     private final Board board;
     private final BoardPanel boardPanel;
+    private final JLabel statusLabel;
+    private final JLabel timerLabel;
+    private final GameTimer gameTimer = new GameTimer();
+
+    // 对局因超时结束后锁定棋盘
+    private boolean gameEnded = false;
 
     // 默认 -1 没有选中任何棋子
     private int selectedRow = -1;
     private int selectedCol = -1;
 
-    public ChessController(Board board, BoardPanel boardPanel) {
+    public ChessController(Board board, BoardPanel boardPanel,
+                           JLabel statusLabel, JLabel timerLabel) {
         this.board = board;
         this.boardPanel = boardPanel;
+        this.statusLabel = statusLabel;
+        this.timerLabel = timerLabel;
+        gameTimer.setListener(new GameTimer.Listener() {
+            @Override
+            public void onTick() {
+                refreshTimerLabel();
+            }
+
+            @Override
+            public void onTimeout(boolean redTimedOut) {
+                handleTimeout(redTimedOut);
+            }
+        });
+        updateStatus();
+        refreshTimerLabel();
+        gameTimer.start();
     }
 
     @Override
@@ -36,6 +68,10 @@ public class ChessController extends MouseAdapter {
     }
 
     private void handleClick(int row, int col) {
+        // 对局结束（超时或吃将获胜）后不再响应点击
+        if (gameEnded || board.getGameState() != Board.GameState.PLAYING) {
+            return;
+        }
         if (row == selectedRow && col == selectedCol) {
             clearSelection();
             return;
@@ -58,8 +94,144 @@ public class ChessController extends MouseAdapter {
         }
 
         // 移动失败时保留选择，用户可以继续选择其他落点
-        if (board.tryMove(selectedRow, selectedCol, row, col)) {
+        Board.MoveResult result = board.tryMove(selectedRow, selectedCol, row, col);
+        if (result == Board.MoveResult.SUCCESS) {
             clearSelection();
+            updateStatus();
+            updateCheckEffect();
+            gameTimer.onMoveCompleted();
+
+            // 吃掉对方将/帅获胜：停止计时、锁定棋盘并弹出结果
+            if (board.getGameState() != Board.GameState.PLAYING) {
+                gameEnded = true;
+                gameTimer.stopClock();
+                String winner = board.getGameState() == Board.GameState.RED_WIN ? "红方" : "黑方";
+                statusLabel.setText("对局结束：" + winner + "获胜");
+                JOptionPane.showMessageDialog(boardPanel,
+                        winner + "获胜！", "对局结束", JOptionPane.INFORMATION_MESSAGE);
+            }
+        } else if (result == Board.MoveResult.SELF_CHECK) {
+            // 被将军时行走未能解除威胁，提示正在将军
+            JOptionPane.showMessageDialog(boardPanel,
+                    "你正在被将军，必须先解除将军！", "提示", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    //重新开始游戏：复位棋盘、选中、将军特效和计时，回到红方先行
+    public void restartGame() {
+        board.reset();
+        clearSelection();
+        boardPanel.clearCheck();
+        gameEnded = false;
+        gameTimer.restart();
+        updateStatus();
+    }
+
+    //悔棋：撤销最后一手并同步计时与界面；无可悔棋步时提示
+    public void undoMove() {
+        if (gameEnded) {
+            return;
+        }
+        if (!board.undoMove()) {
+            JOptionPane.showMessageDialog(boardPanel,
+                    "当前没有可悔的棋步", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        clearSelection();
+        updateStatus();
+        updateCheckEffect();
+        gameTimer.onMoveUndone();
+    }
+
+    //超时判负：停止计时、锁定棋盘并宣布胜负
+    private void handleTimeout(boolean redTimedOut) {
+        gameEnded = true;
+        clearSelection();
+        boardPanel.clearCheck();
+        String loser = redTimedOut ? "红方" : "黑方";
+        String winner = redTimedOut ? "黑方" : "红方";
+        statusLabel.setText("对局结束：" + winner + "获胜（" + loser + "超时）");
+        JOptionPane.showMessageDialog(boardPanel,
+                loser + "超时判负，" + winner + "获胜！", "对局结束", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    //刷新计时标签，读秒时红色警示
+    private void refreshTimerLabel() {
+        timerLabel.setText(gameTimer.displayText());
+        timerLabel.setForeground(gameTimer.isCountdown() ? new Color(211, 47, 47) : Color.BLACK);
+    }
+
+    //保存对局：选择文件写入棋盘、回合与走棋历史，失败时弹窗提示
+    public void saveGame() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("保存对局");
+        chooser.setFileFilter(new FileNameExtensionFilter("象棋存档 (*.txt)", "txt"));
+        chooser.setSelectedFile(new File("xiangqi-save.txt"));
+        if (chooser.showSaveDialog(boardPanel) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = ensureTxtExtension(chooser.getSelectedFile());
+        try {
+            new GameStore().save(board, file);
+            JOptionPane.showMessageDialog(boardPanel,
+                    "对局已保存到：\n" + file.getAbsolutePath(),
+                    "保存成功", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(boardPanel,
+                    "保存失败：" + e.getMessage(), "保存出错", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    //读取对局：校验通过后恢复棋盘、回合与历史；损坏存档弹窗提示且不影响当前局面
+    public void loadGame() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("读取对局");
+        chooser.setFileFilter(new FileNameExtensionFilter("象棋存档 (*.txt)", "txt"));
+        if (chooser.showOpenDialog(boardPanel) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = chooser.getSelectedFile();
+        try {
+            new GameStore().load(board, file);
+            clearSelection();
+            updateStatus();
+            updateCheckEffect(); // 存档中可能存在将军状态
+            JOptionPane.showMessageDialog(boardPanel,
+                    "对局已读取：" + file.getName(), "读取成功", JOptionPane.INFORMATION_MESSAGE);
+        } catch (GameStore.SaveFormatException e) {
+            JOptionPane.showMessageDialog(boardPanel,
+                    e.getMessage(), "存档无效", JOptionPane.ERROR_MESSAGE);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(boardPanel,
+                    "读取失败：" + e.getMessage(), "读取出错", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    //保存时补全 .txt 扩展名
+    private File ensureTxtExtension(File file) {
+        if (file.getName().toLowerCase().endsWith(".txt")) {
+            return file;
+        }
+        return new File(file.getParentFile(), file.getName() + ".txt");
+    }
+
+    //刷新"当前玩家"显示，被将军时附加提示
+    private void updateStatus() {
+        String player = board.isRedTurn() ? "红方" : "黑方";
+        statusLabel.setText(board.isCheck()
+                ? "当前玩家：" + player + "（被将军！）"
+                : "当前玩家：" + player);
+    }
+
+    //根据将军状态显示/清除被将军将帅的闪烁特效
+    private void updateCheckEffect() {
+        if (board.isCheck()) {
+            int[] position = board.findGeneral(board.isRedTurn());
+            if (position != null) {
+                boardPanel.showCheck(position[0], position[1]);
+            }
+        } else {
+            boardPanel.clearCheck();
         }
     }
 

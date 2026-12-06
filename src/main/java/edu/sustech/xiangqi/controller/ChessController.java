@@ -101,14 +101,15 @@ public class ChessController extends MouseAdapter {
             updateCheckEffect();
             gameTimer.onMoveCompleted();
 
-            // 吃掉对方将/帅获胜：停止计时、锁定棋盘并弹出结果
+            // 吃掉对方将/帅或绝杀获胜：停止计时、锁定棋盘并弹出结果
             if (board.getGameState() != Board.GameState.PLAYING) {
                 gameEnded = true;
                 gameTimer.stopClock();
                 String winner = board.getGameState() == Board.GameState.RED_WIN ? "红方" : "黑方";
-                statusLabel.setText("对局结束：" + winner + "获胜");
+                String message = winner + "获胜（" + board.getEndReason() + "）";
+                statusLabel.setText("对局结束：" + message);
                 JOptionPane.showMessageDialog(boardPanel,
-                        winner + "获胜！", "对局结束", JOptionPane.INFORMATION_MESSAGE);
+                        message, "对局结束", JOptionPane.INFORMATION_MESSAGE);
             }
         } else if (result == Board.MoveResult.SELF_CHECK) {
             // 被将军时行走未能解除威胁，提示正在将军

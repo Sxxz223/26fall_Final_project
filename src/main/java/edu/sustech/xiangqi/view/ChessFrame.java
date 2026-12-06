@@ -34,6 +34,14 @@ public final class ChessFrame extends JFrame {
         timerLabel = new JLabel("红方 25:00    黑方 25:00");
         timerLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
 
+        //按最长文本固定标签宽度，避免将军/读秒/终局提示引起文本变长、棋盘偏移
+        statusLabel.setText("对局结束：黑方获胜（吃掉对方将帅）");
+        statusLabel.setPreferredSize(statusLabel.getPreferredSize());
+        statusLabel.setText("当前玩家：红方");
+        timerLabel.setText("▶ 红方 25:00    黑方 25:00（读秒）");
+        timerLabel.setPreferredSize(timerLabel.getPreferredSize());
+        timerLabel.setText("红方 25:00    黑方 25:00");
+
         saveButton = new JButton("保存对局");
         loadButton = new JButton("读取对局");
         undoButton = new JButton("悔棋");

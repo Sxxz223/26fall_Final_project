@@ -6,13 +6,9 @@ import edu.sustech.xiangqi.save.GameStore;
 import edu.sustech.xiangqi.timer.GameTimer;
 import edu.sustech.xiangqi.view.BoardPanel;
 
-import javax.swing.JFileChooser;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import java.awt.Color;
-import java.awt.Point;
+import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
@@ -24,21 +20,30 @@ public class ChessController extends MouseAdapter {
     private final BoardPanel boardPanel;
     private final JLabel statusLabel;
     private final JLabel timerLabel;
+    private final JButton pauseButton;
+    private final JButton restartButton;
     private final GameTimer gameTimer = new GameTimer();
 
-    // 对局因超时结束后锁定棋盘
+    // 对局因超时结束后锁定棋盘；暂停期间同样不响应走子与悔棋；
+    // 点击"开始对局"前对局尚未开始，棋盘与计时均保持静止
     private boolean gameEnded = false;
+    private boolean paused = false;
+    private boolean started = false;
 
     // 默认 -1 没有选中任何棋子
     private int selectedRow = -1;
     private int selectedCol = -1;
 
     public ChessController(Board board, BoardPanel boardPanel,
-                           JLabel statusLabel, JLabel timerLabel) {
+                           JLabel statusLabel, JLabel timerLabel,
+                           JButton pauseButton, JButton restartButton) {
         this.board = board;
         this.boardPanel = boardPanel;
         this.statusLabel = statusLabel;
         this.timerLabel = timerLabel;
+        this.pauseButton = pauseButton;
+        this.restartButton = restartButton;
+        restartButton.setText("开始对局"); // 进入界面先等待玩家点击开始
         gameTimer.setListener(new GameTimer.Listener() {
             @Override
             public void onTick() {
@@ -52,7 +57,7 @@ public class ChessController extends MouseAdapter {
         });
         updateStatus();
         refreshTimerLabel();
-        gameTimer.start();
+        statusLabel.setText("点击「开始对局」开始对局");
     }
 
     @Override
@@ -68,8 +73,9 @@ public class ChessController extends MouseAdapter {
     }
 
     private void handleClick(int row, int col) {
-        // 对局结束（超时或吃将获胜）后不再响应点击
-        if (gameEnded || board.getGameState() != Board.GameState.PLAYING) {
+        // 未开局、对局结束或暂停期间不响应点击
+        if (!started || gameEnded || paused
+                || board.getGameState() != Board.GameState.PLAYING) {
             return;
         }
         if (row == selectedRow && col == selectedCol) {
@@ -118,19 +124,51 @@ public class ChessController extends MouseAdapter {
         }
     }
 
+    //开始/重新开始对局：首次点击开始计时，之后重置棋盘与计时回到红方先行
+    public void startOrRestartGame() {
+        if (!started) {
+            started = true;
+            restartButton.setText("重新开始");
+            gameTimer.start();
+            updateStatus();
+            return;
+        }
+        restartGame();
+    }
+
     //重新开始游戏：复位棋盘、选中、将军特效和计时，回到红方先行
     public void restartGame() {
         board.reset();
         clearSelection();
         boardPanel.clearCheck();
         gameEnded = false;
+        paused = false;
+        pauseButton.setText("暂停");
         gameTimer.restart();
         updateStatus();
     }
 
-    //悔棋：撤销最后一手并同步计时与界面；无可悔棋步时提示
+    //暂停/继续对局：暂停时冻结计时并锁定棋盘
+    public void togglePause() {
+        if (!started || gameEnded || board.getGameState() != Board.GameState.PLAYING) {
+            return;
+        }
+        paused = !paused;
+        if (paused) {
+            clearSelection();
+            gameTimer.pause();
+            statusLabel.setText("已暂停");
+            pauseButton.setText("继续对局");
+        } else {
+            gameTimer.resume();
+            updateStatus();
+            pauseButton.setText("暂停");
+        }
+    }
+
+    //悔棋：撤销最后一手并同步计时与界面；暂停或无可悔棋步时提示
     public void undoMove() {
-        if (gameEnded) {
+        if (!started || gameEnded || paused) {
             return;
         }
         if (!board.undoMove()) {
@@ -195,8 +233,10 @@ public class ChessController extends MouseAdapter {
         try {
             new GameStore().load(board, file);
             clearSelection();
-            updateStatus();
             updateCheckEffect(); // 存档中可能存在将军状态
+            if (!paused) {
+                updateStatus(); // 暂停期间保持"已暂停"提示
+            }
             JOptionPane.showMessageDialog(boardPanel,
                     "对局已读取：" + file.getName(), "读取成功", JOptionPane.INFORMATION_MESSAGE);
         } catch (GameStore.SaveFormatException e) {

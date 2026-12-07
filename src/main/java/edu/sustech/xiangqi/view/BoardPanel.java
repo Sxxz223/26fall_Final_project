@@ -2,18 +2,8 @@ package edu.sustech.xiangqi.view;
 
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.GradientPaint;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Point;
-import java.awt.RenderingHints;
-import javax.swing.JPanel;
-import javax.swing.Timer;
+import java.awt.*;
+import javax.swing.*;
 
 // 绘制棋盘、棋子和选中效果
 public final class BoardPanel extends JPanel {

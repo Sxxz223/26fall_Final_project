@@ -3,9 +3,7 @@ package edu.sustech.xiangqi;
 import edu.sustech.xiangqi.controller.ChessController;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.user.UserStore;
-import edu.sustech.xiangqi.view.ChessFrame;
-import edu.sustech.xiangqi.view.LoginFrame;
-import edu.sustech.xiangqi.view.StartFrame;
+import edu.sustech.xiangqi.view.*;
 
 import javax.swing.SwingUtilities;
 
@@ -39,11 +37,13 @@ public class Main {
     private static void openGame(String username) {
         Board board = new Board();
         ChessFrame frame = new ChessFrame(board, username);
-        ChessController controller = new ChessController(
-                board, frame.getBoardPanel(), frame.getStatusLabel(), frame.getTimerLabel());
+        ChessController controller = new ChessController(board, frame.getBoardPanel(),
+                frame.getStatusLabel(), frame.getTimerLabel(), frame.getPauseButton(),
+                frame.getRestartButton());
 
         frame.getBoardPanel().addMouseListener(controller);
-        frame.getRestartButton().addActionListener(e -> controller.restartGame());
+        frame.getRestartButton().addActionListener(e -> controller.startOrRestartGame());
+        frame.getPauseButton().addActionListener(e -> controller.togglePause());
         frame.getSaveButton().addActionListener(e -> controller.saveGame());
         frame.getLoadButton().addActionListener(e -> controller.loadGame());
         frame.getUndoButton().addActionListener(e -> controller.undoMove());

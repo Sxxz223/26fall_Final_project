@@ -1,10 +1,9 @@
 package edu.sustech.xiangqi.view;
 
 import edu.sustech.xiangqi.user.UserStore;
-
-import javax.swing.*;
 import java.awt.*;
 import java.util.function.Consumer;
+import javax.swing.*;
 
 // 注册窗口：从登录窗口弹出，填写用户名和密码（需二次确认）创建新用户
 public final class RegisterDialog extends JDialog {

@@ -35,6 +35,14 @@ public final class BoardPanel extends JPanel {
         });
     }
 
+    private int screenX(int col) {
+        return MARGIN + col * CELL_SIZE;
+    }
+
+    private int screenY(int row) {
+        return MARGIN + row * CELL_SIZE;
+    }
+
     // 返回交叉点坐标
     public Point getIntersectionAt(int x, int y) {
         int col = (int) Math.round((x - MARGIN) / (double) CELL_SIZE);
@@ -85,6 +93,16 @@ public final class BoardPanel extends JPanel {
         g.dispose();
     }
 
+    private void drawGridLine(Graphics2D g, int fromRow, int fromCol, int toRow, int toCol) {
+        g.drawLine(screenX(fromCol), screenY(fromRow), screenX(toCol), screenY(toRow));
+    }
+
+    private void drawCenteredText(Graphics2D g, String text, int x, int y) {
+        FontMetrics metrics = g.getFontMetrics();
+        int baseline = y + (metrics.getAscent() - metrics.getDescent()) / 2;
+        g.drawString(text, x - metrics.stringWidth(text) / 2, baseline);
+    }
+
     private void drawBoard(Graphics2D g) {
         g.setColor(new Color(117, 83, 51));
         g.setStroke(new BasicStroke(1.5f));
@@ -111,39 +129,6 @@ public final class BoardPanel extends JPanel {
         int riverY = (screenY(4) + screenY(5)) / 2;
         drawCenteredText(g, "楚 河", screenX(2), riverY);
         drawCenteredText(g, "汉 界", screenX(6), riverY);
-    }
-
-    private void drawPieces(Graphics2D g) {
-        for (int row = 0; row < Board.ROWS; row++) {
-            for (int col = 0; col < Board.COLS; col++) {
-                Piece piece = board.getPieceAt(row, col);
-                if (piece == null) {
-                    continue;
-                }
-
-                int x = screenX(col);
-                int y = screenY(row);
-                if (row == highlightedRow && col == highlightedCol) {
-                    g.setColor(new Color(31, 120, 119));
-                    g.setStroke(new BasicStroke(3));
-                    int radius = PIECE_RADIUS + 5;
-                    g.drawOval(x - radius, y - radius, radius * 2, radius * 2);
-                }
-
-                drawModernPiece(g, x, y, piece.isRed());
-                g.setColor(piece.isRed() ? new Color(0xFFE9D2) : new Color(0xE4EAEF));
-                g.setFont(new Font(Font.SERIF, Font.BOLD, 28));
-                drawCenteredText(g, piece.getName(), x, y);
-
-                // 被将军特效：红圈闪烁
-                if (row == checkRow && col == checkCol && checkFlashVisible) {
-                    g.setColor(new Color(230, 30, 30));
-                    g.setStroke(new BasicStroke(4));
-                    int radius = PIECE_RADIUS + 8;
-                    g.drawOval(x - radius, y - radius, radius * 2, radius * 2);
-                }
-            }
-        }
     }
 
     //现代奢品风棋子：柔和落影 + 哑光对角渐变 + 顶部柔光 + 金属细环
@@ -181,21 +166,36 @@ public final class BoardPanel extends JPanel {
         g.drawOval(x - r, y - r, r * 2, r * 2);
     }
 
-    private void drawGridLine(Graphics2D g, int fromRow, int fromCol, int toRow, int toCol) {
-        g.drawLine(screenX(fromCol), screenY(fromRow), screenX(toCol), screenY(toRow));
-    }
+    private void drawPieces(Graphics2D g) {
+        for (int row = 0; row < Board.ROWS; row++) {
+            for (int col = 0; col < Board.COLS; col++) {
+                Piece piece = board.getPieceAt(row, col);
+                if (piece == null) {
+                    continue;
+                }
 
-    private void drawCenteredText(Graphics2D g, String text, int x, int y) {
-        FontMetrics metrics = g.getFontMetrics();
-        int baseline = y + (metrics.getAscent() - metrics.getDescent()) / 2;
-        g.drawString(text, x - metrics.stringWidth(text) / 2, baseline);
-    }
+                int x = screenX(col);
+                int y = screenY(row);
+                if (row == highlightedRow && col == highlightedCol) {
+                    g.setColor(new Color(31, 120, 119));
+                    g.setStroke(new BasicStroke(3));
+                    int radius = PIECE_RADIUS + 5;
+                    g.drawOval(x - radius, y - radius, radius * 2, radius * 2);
+                }
 
-    private int screenX(int col) {
-        return MARGIN + col * CELL_SIZE;
-    }
+                drawModernPiece(g, x, y, piece.isRed());
+                g.setColor(piece.isRed() ? new Color(0xFFE9D2) : new Color(0xE4EAEF));
+                g.setFont(new Font(Font.SERIF, Font.BOLD, 28));
+                drawCenteredText(g, piece.getName(), x, y);
 
-    private int screenY(int row) {
-        return MARGIN + row * CELL_SIZE;
+                // 被将军特效：红圈闪烁
+                if (row == checkRow && col == checkCol && checkFlashVisible) {
+                    g.setColor(new Color(230, 30, 30));
+                    g.setStroke(new BasicStroke(4));
+                    int radius = PIECE_RADIUS + 8;
+                    g.drawOval(x - radius, y - radius, radius * 2, radius * 2);
+                }
+            }
+        }
     }
 }

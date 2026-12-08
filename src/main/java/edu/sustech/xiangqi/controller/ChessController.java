@@ -1,17 +1,12 @@
 package edu.sustech.xiangqi.controller;
 
 import edu.sustech.xiangqi.model.*;
-import edu.sustech.xiangqi.save.GameStore;
 import edu.sustech.xiangqi.timer.GameTimer;
 import edu.sustech.xiangqi.view.BoardPanel;
-import edu.sustech.xiangqi.view.LoginFrame;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.io.File;
-import java.io.IOException;
 import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 // 处理点击和选中状态，并驱动对局计时
 public class ChessController extends MouseAdapter {
@@ -32,9 +27,8 @@ public class ChessController extends MouseAdapter {
     private boolean paused = false;
     private boolean started = false;
 
-    // 默认 -1 没有选中任何棋子
-    private int selectedRow = -1;
-    private int selectedCol = -1;
+    // 当前选中的棋子位置（-1 表示未选中）
+    private final SelectionState selection = new SelectionState();
 
     public ChessController(Board board, BoardPanel boardPanel,
                            JLabel statusLabel, JLabel timerLabel, JLabel lastMoveLabel,
@@ -79,19 +73,7 @@ public class ChessController extends MouseAdapter {
     }
 
     public void updateLastMoveLabel() {
-        if (board.getHistory().isEmpty()) {
-            lastMoveLabel.setText("上一步：无");
-        } else {
-            MoveRecord lastMove = board.getHistory().get(board.getHistory().size() - 1);
-            String moveText = String.format("上一步：%s %c%d -> %c%d",
-                    lastMove.pieceName,
-                    'A' + lastMove.fromCol, Board.ROWS - lastMove.fromRow,
-                    'A' + lastMove.toCol, Board.ROWS - lastMove.toRow);
-            if (lastMove.capturedName != null) {
-                moveText += String.format("（吃掉%s）", lastMove.capturedName);
-            }
-            lastMoveLabel.setText(moveText);
-        }
+        lastMoveLabel.setText(StatusText.lastMove(board));
     }
 
     private void handleClick(int row, int col) {
@@ -100,13 +82,13 @@ public class ChessController extends MouseAdapter {
                 || board.getGameState() != Board.GameState.PLAYING) {
             return;
         }
-        if (row == selectedRow && col == selectedCol) {
+        if (selection.isSelected() && row == selection.getRow() && col == selection.getCol()) {
             clearSelection();
             return;
         }
 
         Piece clickedPiece = board.getPieceAt(row, col);
-        if (selectedRow == -1) {
+        if (!selection.isSelected()) {
             if (clickedPiece != null) {
                 select(row, col);
             }
@@ -114,7 +96,7 @@ public class ChessController extends MouseAdapter {
         }
 
         // 点击另一枚己方棋子时切换选择
-        Piece selectedPiece = board.getPieceAt(selectedRow, selectedCol);
+        Piece selectedPiece = board.getPieceAt(selection.getRow(), selection.getCol());
         if (clickedPiece != null && selectedPiece != null
                 && clickedPiece.isRed() == selectedPiece.isRed()) {
             select(row, col);
@@ -122,7 +104,7 @@ public class ChessController extends MouseAdapter {
         }
 
         // 移动失败时保留选择，用户可以继续选择其他落点
-        MoveResult result = board.tryMove(selectedRow, selectedCol, row, col);
+        MoveResult result = board.tryMove(selection.getRow(), selection.getCol(), row, col);
         if (result == MoveResult.SUCCESS) {
             clearSelection();
             updateStatus();
@@ -132,13 +114,9 @@ public class ChessController extends MouseAdapter {
 
             // 吃掉对方将/帅或绝杀获胜：停止计时、锁定棋盘并弹出结果
             if (board.getGameState() != Board.GameState.PLAYING) {
-                gameEnded = true;
-                gameTimer.stopClock();
                 String winner = board.getGameState() == Board.GameState.RED_WIN ? "红方" : "黑方";
                 String message = winner + "获胜（" + board.getEndReason() + "）";
-                statusLabel.setText("对局结束：" + message);
-                JOptionPane.showMessageDialog(boardPanel,
-                        message, "对局结束", JOptionPane.INFORMATION_MESSAGE);
+                endGame(message, message, true);
             }
         } else if (result == MoveResult.SELF_CHECK) {
             // 被将军时行走未能解除威胁，提示正在将军
@@ -207,16 +185,25 @@ public class ChessController extends MouseAdapter {
         gameTimer.onMoveUndone();
     }
 
-    //超时判负：停止计时、锁定棋盘并宣布胜负
-    private void handleTimeout(boolean redTimedOut) {
+    //统一结束对局：锁定棋盘、清选中/特效、更新状态并弹窗
+    private void endGame(String statusText, String dialogText, boolean stopTimer) {
         gameEnded = true;
+        if (stopTimer) {
+            gameTimer.stopClock();
+        }
         clearSelection();
         boardPanel.clearCheck();
+        statusLabel.setText("对局结束：" + statusText);
+        JOptionPane.showMessageDialog(boardPanel, dialogText, "对局结束",
+                JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    //超时判负：停止计时、锁定棋盘并宣布胜负
+    private void handleTimeout(boolean redTimedOut) {
         String loser = redTimedOut ? "红方" : "黑方";
         String winner = redTimedOut ? "黑方" : "红方";
-        statusLabel.setText("对局结束：" + winner + "获胜（" + loser + "超时）");
-        JOptionPane.showMessageDialog(boardPanel,
-                loser + "超时判负，" + winner + "获胜！", "对局结束", JOptionPane.INFORMATION_MESSAGE);
+        endGame(winner + "获胜（" + loser + "超时）",
+                loser + "超时判负，" + winner + "获胜！", false);
     }
 
     //刷新计时标签，读秒时红色警示
@@ -230,13 +217,8 @@ public class ChessController extends MouseAdapter {
         if (!started || gameEnded || paused) {
             return;
         }
-        gameEnded = true;
-        clearSelection();
-        boardPanel.clearCheck();
         String winner = board.isRedTurn() ? "黑方" : "红方";
-        statusLabel.setText("对局结束：" + winner + "获胜（对方认输）");
-        JOptionPane.showMessageDialog(boardPanel,
-                "对方认输，" + winner + "获胜！", "对局结束", JOptionPane.INFORMATION_MESSAGE);
+        endGame(winner + "获胜（对方认输）", "对方认输，" + winner + "获胜！", false);
     }
     //和棋邀请
     public void offerDraw() {
@@ -246,90 +228,30 @@ public class ChessController extends MouseAdapter {
         int response = JOptionPane.showConfirmDialog(boardPanel,
                 "对方请求和棋，是否同意？", "和棋请求", JOptionPane.YES_NO_OPTION);
         if (response == JOptionPane.YES_OPTION) {
-            gameEnded = true;
-            clearSelection();
-            boardPanel.clearCheck();
-            statusLabel.setText("对局结束：双方和棋");
-            JOptionPane.showMessageDialog(boardPanel,
-                    "双方同意和棋，游戏结束！", "对局结束", JOptionPane.INFORMATION_MESSAGE);
+            endGame("双方和棋", "双方同意和棋，游戏结束！", false);
         }
     }
     
     //保存对局：选择文件写入棋盘、回合与走棋历史，失败时弹窗提示
     public void saveGame() {
-        // 游客模式无法保存对局
-        if (LoginFrame.isGuest == true) {
-            JOptionPane.showMessageDialog(boardPanel,
-                    "游客模式无法保存对局，请注册或登录后再尝试", "提示", JOptionPane.INFORMATION_MESSAGE);
-            return;
-        } 
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("保存对局");
-        chooser.setFileFilter(new FileNameExtensionFilter("象棋存档 (*.txt)", "txt"));
-        chooser.setSelectedFile(new File("xiangqi-save.txt"));
-        if (chooser.showSaveDialog(boardPanel) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-        File file = ensureTxtExtension(chooser.getSelectedFile());
-        try {
-            new GameStore().save(board, file);
-            JOptionPane.showMessageDialog(boardPanel,
-                    "对局已保存到：\n" + file.getAbsolutePath(),
-                    "保存成功", JOptionPane.INFORMATION_MESSAGE);
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(boardPanel,
-                    "保存失败：" + e.getMessage(), "保存出错", JOptionPane.ERROR_MESSAGE);
-        }
+        GamePersistenceUI.saveGame(board, boardPanel);
     }
 
     //读取对局：校验通过后恢复棋盘、回合与历史；损坏存档弹窗提示且不影响当前局面
     public void loadGame() {
-        //更新：游客模式下无法读取对局，弹窗提示
-        if (LoginFrame.isGuest == true) {
-            JOptionPane.showMessageDialog(boardPanel,
-                    "游客模式无法读取对局，请注册或登录后再尝试", "提示", JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("读取对局");
-        chooser.setFileFilter(new FileNameExtensionFilter("象棋存档 (*.txt)", "txt"));
-        if (chooser.showOpenDialog(boardPanel) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-        File file = chooser.getSelectedFile();
-        try {
-            new GameStore().load(board, file);
+        GamePersistenceUI.loadGame(board, boardPanel, () -> {
             clearSelection();
             updateLastMoveLabel();
             updateCheckEffect(); // 存档中可能存在将军状态
             if (!paused) {
                 updateStatus(); // 暂停期间保持"已暂停"提示
             }
-            JOptionPane.showMessageDialog(boardPanel,
-                    "对局已读取：" + file.getName(), "读取成功", JOptionPane.INFORMATION_MESSAGE);
-        } catch (GameStore.SaveFormatException e) {
-            JOptionPane.showMessageDialog(boardPanel,
-                    e.getMessage(), "存档无效", JOptionPane.ERROR_MESSAGE);
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(boardPanel,
-                    "读取失败：" + e.getMessage(), "读取出错", JOptionPane.ERROR_MESSAGE);
-        }
-    }
-
-    //保存时补全 .txt 扩展名
-    private File ensureTxtExtension(File file) {
-        if (file.getName().toLowerCase().endsWith(".txt")) {
-            return file;
-        }
-        return new File(file.getParentFile(), file.getName() + ".txt");
+        });
     }
 
     //刷新"当前玩家"显示，被将军时附加提示
     private void updateStatus() {
-        String player = board.isRedTurn() ? "红方" : "黑方";
-        statusLabel.setText(board.isCheck()
-                ? "当前玩家：" + player + "（被将军！）"
-                : "当前玩家：" + player);
+        statusLabel.setText(StatusText.currentPlayer(board));
     }
 
     //根据将军状态显示/清除被将军将帅的闪烁特效
@@ -345,14 +267,12 @@ public class ChessController extends MouseAdapter {
     }
 
     private void select(int row, int col) {
-        selectedRow = row;
-        selectedCol = col;
+        selection.select(row, col);
         boardPanel.showSelection(row, col);
     }
 
     private void clearSelection() {
-        selectedRow = -1;
-        selectedCol = -1;
-        boardPanel.showSelection(-1, -1);
+        selection.clear();
+        boardPanel.showSelection(SelectionState.NONE, SelectionState.NONE);
     }
 }

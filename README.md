@@ -1,873 +1,871 @@
-# 26fall_java_project_form_nkd
+# 中国象棋（XiangQi）— Java Swing 项目
 
-## Contributer: sxz & yyc
-
-# Git & GitHub 双人协作指南
-
-本教程适用于本项目的协作开发，使用 **Git + GitHub + VS Code**。
-
-即使此前完全没用过 Git，也可以按照步骤完成从获取代码到提交、审核、合并代码的全过程。
-
-## 0. 协作工作流总览
-
-我们采用 **Feature Branch + Pull Request** 工作流：
-
-```text
-GitHub 远程仓库（main）
-       │
-       │ git clone / git pull
-       ▼
-本地 main 分支
-       │
-       │ git switch -c feature/xxx
-       ▼
-本地功能分支
-       │
-       ├── 修改代码
-       ├── git add
-       ├── git commit
-       │
-       │ git push
-       ▼
-GitHub 远程功能分支
-       │
-       │ Create Pull Request
-       ▼
-等待另一位开发者 Review
-       │
-       ├── Request changes → 修改并再次 Push
-       │
-       └── Approve
-               │
-               ▼
-         Merge into main
-               │
-               ▼
-      双方更新本地 main
-```
-
-**协作约定：**
-
-1. `main` 是主分支，应尽量保持代码可运行。
-2. 开发新功能时，从最新的 `main` 创建自己的功能分支。
-3. 不要直接向 `main` 提交功能代码。
-4. 功能完成后，通过 Pull Request（PR）请求合并。
-5. 由另一位开发者审核代码，确认无误后合并。
-6. 合并后，双方及时同步本地 `main`。
+> CS109 计算机程序设计基础 · 2026 秋 · Final Project
+>
+> 一个基于 **Java + Swing**、完全独立实现图形界面的中国象棋程序，支持登录/注册、游客模式、存读档、完整走子规则、将军/将死/困毙判定，以及悔棋、对局计时、界面美化等高级功能。
 
 ---
 
-## 1. 首次安装与配置
+## 目录
 
-以下以 Windows + VS Code 为例。macOS 用户也可以使用同样的 Git 命令。
-
-### 1.1 安装 Git
-
-打开 Git 官方网站：
-
-https://git-scm.com/install/windows
-
-下载并安装 Git for Windows。
-
-一般使用默认安装配置即可。安装后，可以使用附带的 Git Bash 终端。
-
-打开 VS Code 终端：
-
-`Terminal → New Terminal`
-
-或者使用快捷键：
-
-`Ctrl + Shift + 反引号`
-
-推荐 Windows 用户使用 **Git Bash**。
-
-可以在终端右上角选择 `Select Default Profile → Git Bash`，将 Git Bash 设置为默认终端。
-
-检查安装：
-
-```bash
-git --version
-```
-
-成功时会输出类似：
-
-```text
-git version 2.x.x
-```
-
-本项目是纯 Java 项目，**不要求安装 WSL**。
-
-### 1.2 配置 Git 用户信息
-
-首次安装 Git，需要设置提交记录中使用的姓名和邮箱。
-
-```bash
-git config --global user.name "YourName"
-git config --global user.email "your_email@example.com"
-```
-
-将上述姓名和邮箱替换为自己的信息。邮箱可以使用 GitHub 配置的邮箱，或 GitHub 提供的隐私保护邮箱。
-
-检查设置：
-
-```bash
-git config --global --list
-```
-
-注意：Git 提交信息与 GitHub 登录认证是两回事，这一步不会自动登录 GitHub。
-
-### 1.3 接受 GitHub 仓库邀请
-
-首先注册并登录 GitHub：
-
-https://github.com/
-
-仓库管理员需要邀请你加入项目：
-
-`Repository → Settings → Collaborators → Add people`
-
-输入你的 GitHub 用户名，发送邀请。
-
-**被邀请人需要接受邀请，才能获得相应的仓库协作权限。**
-
-接受成功后，可以直接在原仓库创建和推送功能分支，不需要 Fork。
+1. [项目介绍](#1-项目介绍)
+2. [技术栈与运行方式](#2-技术栈与运行方式)
+3. [整体架构](#3-整体架构)
+4. [按评分标准逐项讲解](#4-按评分标准逐项讲解)
+   - [Task 1 游戏初始化（10 分）](#task-1-游戏初始化10-分)
+   - [Task 2 多用户登录（15 分）](#task-2-多用户登录15-分)
+   - [Task 3 存读档（15 分）](#task-3-存读档15-分)
+   - [Task 4 游戏运行（30 分）](#task-4-游戏运行30-分)
+   - [Task 5 图形化界面（10 分）](#task-5-图形化界面10-分)
+   - [Task 6 / Advanced 高级功能](#task-6--advanced-高级功能)
+5. [关键调用链条汇总（时序图）](#5-关键调用链条汇总时序图)
+6. [存档文件格式](#6-存档文件格式)
+7. [项目文件清单](#7-项目文件清单)
 
 ---
 
-## 2. 克隆仓库到本地
+## 1. 项目介绍
 
-`Clone` 的作用是把 GitHub 上的远程仓库完整复制到本地电脑。
+本项目实现了经典棋盘游戏**中国象棋**：
 
-### Step 1：获取仓库地址
+- **棋盘**：9 列 × 10 行交叉点，河界分隔双方，上下各有九宫（3×3 交叉点）。
+- **棋子**：每方 16 枚，共 7 种——帅/将、仕/士、相/象、马、车、炮、兵/卒。
+- **规则**：红方先行，轮流走子；实现全部七类棋子的合法走法、吃子、将军、将帅照面、绝杀（将死）、困毙、认输与双方同意和棋。
+- **交互**：纯图形界面（Swing），通过鼠标点击棋子完成选子与落子，全程无需命令行交互。
 
-进入 GitHub 项目主页，点击：
+### 功能一览
 
-`Code → HTTPS → Copy URL`
-
-复制仓库链接。
-
-### Step 2：Clone
-
-打开 Git Bash 或 VS Code 终端，进入准备存放项目的目录。
-
-例如：
-
-```bash
-mkdir -p ~/Projects
-cd ~/Projects
-```
-
-运行：
-
-```bash
-git clone https://github.com/Sxxz223/26fall_Final_project.git
-```
-
-注意：仓库地址以 GitHub 页面 `Code` 按钮中复制的实际地址为准。
-
-进入仓库目录：
-
-```bash
-cd 26fall_Final_project
-```
-
-### Step 3：检查远程仓库连接
-
-```bash
-git remote -v
-```
-
-预期会看到：
-
-```text
-origin  https://github.com/Sxxz223/26fall_Final_project.git (fetch)
-origin  https://github.com/Sxxz223/26fall_Final_project.git (push)
-```
-
-`origin` 是 Git 自动设置的远程仓库别名。
-
-**使用 `git clone` 后，远程连接已经建立，不需要再执行 `git remote add origin`。**
-
-### Step 4：使用 VS Code 打开项目
-
-```bash
-code .
-```
-
-如果 `code` 命令不可用，可以直接使用 VS Code 的 `File → Open Folder` 打开克隆得到的项目文件夹。
-
----
-
-## 3. 创建分支并开发
-
-重要：**每次准备开发新功能，都应该从最新的 `main` 创建分支。**
-
-### Step 1：切换到 main
-
-```bash
-git switch main
-```
-
-### Step 2：同步最新代码
-
-```bash
-git pull origin main
-```
-
-这一步会从 GitHub 下载并合并主分支的最新修改。
-
-建议在本地 `main` 没有未提交修改时执行。
-
-### Step 3：创建功能分支
-
-例如，要开发象棋棋子的移动逻辑：
-
-```bash
-git switch -c feature/piece-movement
-```
-
-其中：
-
-- `switch`：切换分支。
-- `-c`：创建新分支并立即切换。
-- `feature/piece-movement`：分支名称。
-
-推荐命名方式：
-
-| 类型 | 示例 |
+| 模块 | 功能 |
 |---|---|
-| 新功能 | `feature/piece-movement` |
-| Bug 修复 | `fix/invalid-move` |
-| 文档更新 | `docs/update-readme` |
-| 工作流测试 | `test/workflow-alice` |
+| 多用户 | 登录、注册（用户名唯一校验）、游客模式 |
+| 持久化 | 用户数据写入 `users.txt`（SHA-256 密码摘要） |
+| 存读档 | 注册用户可存/读档，存档记录棋盘、回合、走棋历史并带完整损坏校验 |
+| 对局逻辑 | 七种棋子走法、吃子、将军、将帅照面、绝杀、困毙、认输、求和 |
+| 图形界面 | 自绘棋盘、渐变棋子、圆角渐变按钮、开始主菜单、状态栏 |
+| 高级功能 | 悔棋、每方限时计时器（读秒警示）、被将军闪烁特效、上一步文字显示、对局状态机 |
 
-查看当前分支：
+---
 
-```bash
-git branch
-```
+## 2. 技术栈与运行方式
 
-例如：
+- **语言**：Java（已在 JDK 21 验证编译通过；项目源码兼容更高版本）
+- **GUI**：Swing（JDK 自带，**无任何第三方运行时依赖**）
+- **构建**：本项目已简化为纯 `javac` 编译（无 `pom.xml`），也可自行放入 Maven 工程管理
+
+### 目录结构约定
 
 ```text
-* feature/piece-movement
-  main
+XiangQi/
+├── src/main/java/edu/sustech/xiangqi/
+│   ├── Main.java                  # 程序入口
+│   ├── model/                     # 模型层（棋盘、棋子、规则判定）
+│   ├── view/                      # 视图层（登录/主菜单/棋盘窗口）
+│   ├── controller/                # 控制层（点击处理、存读档交互）
+│   ├── user/UserStore.java        # 用户注册/登录持久化
+│   ├── save/GameStore.java        # 对局存档/读档
+│   └── timer/GameTimer.java       # 对局计时器
+└── users.txt                      # 运行时生成的用户数据（首次注册后生成）
 ```
 
-星号 `*` 表示当前所在分支。
+### 编译与运行
 
-**之后所有代码修改都应该发生在自己的功能分支中。**
+在项目根目录执行：
+
+```bash
+# 1. 编译（-encoding UTF-8 保证中文源码正确编译）
+javac -encoding UTF-8 -d out $(find src -name '*.java')
+
+# 2. 运行（在项目根目录运行，保证 users.txt 落在根目录）
+java -cp out edu.sustech.xiangqi.Main
+```
+
+> 首次启动先进入**登录窗口**：可注册、登录或以游客身份进入。登录/注册成功后会先进入**主菜单**，点击「开始对局」才真正开局。
 
 ---
 
-## 4. 提交代码
+## 3. 整体架构
 
-完成一部分代码后，需要将修改记录到 Git。
+项目采用 **MVC（Model-View-Controller）分层**，并额外拆分出 `user`、`save`、`timer` 三个独立职责包。
 
-### Step 1：检查修改
+### 3.1 分层职责
 
-```bash
-git status
+| 层 | 包 | 职责 | 关键类 |
+|---|---|---|---|
+| 模型 Model | `model` | 棋盘数据、棋子走法、走子/悔棋/将军/胜负判定 | `Board`、`Piece`（及 7 个子类）、`MoveValidator`、`CheckDetector`、`CheckmateDetector` |
+| 视图 View | `view` | 所有 Swing 窗口与绘制 | `LoginFrame`、`RegisterDialog`、`StartFrame`、`ChessFrame`、`BoardPanel` |
+| 控制器 Controller | `controller` | 鼠标事件、选中状态、按钮动作、状态刷新 | `ChessController`、`SelectionState`、`StatusText`、`GamePersistenceUI` |
+| 用户 | `user` | 注册/登录/持久化 | `UserStore` |
+| 存档 | `save` | 对局序列化/反序列化/校验 | `GameStore` |
+| 计时 | `timer` | 双方限时、步时、超时判负 | `GameTimer` |
+
+### 3.2 架构图
+
+```mermaid
+flowchart LR
+    subgraph view["view 视图层"]
+        LoginFrame["LoginFrame 登录窗口"]
+        RegisterDialog["RegisterDialog 注册对话框"]
+        StartFrame["StartFrame 主菜单"]
+        ChessFrame["ChessFrame 对局窗口"]
+        BoardPanel["BoardPanel 棋盘绘制"]
+    end
+
+    subgraph controller["controller 控制层"]
+        ChessController["ChessController 鼠标/按钮处理"]
+        SelectionState["SelectionState 选中状态"]
+        StatusText["StatusText 文案拼装"]
+        GamePersistenceUI["GamePersistenceUI 存读档交互"]
+    end
+
+    subgraph model["model 模型层"]
+        Board["Board 棋盘/走子/悔棋"]
+        MoveValidator["MoveValidator 走法预检"]
+        CheckDetector["CheckDetector 将军判定"]
+        CheckmateDetector["CheckmateDetector 绝杀/困毙"]
+        Piece["Piece 及 7 个棋子子类"]
+    end
+
+    subgraph service["独立服务"]
+        UserStore["UserStore 用户"]
+        GameStore["GameStore 存档"]
+        GameTimer["GameTimer 计时"]
+    end
+
+    Main["Main 入口"] --> LoginFrame
+    LoginFrame --> StartFrame
+    StartFrame --> ChessFrame
+    ChessFrame --> BoardPanel
+    BoardPanel -->|点击事件| ChessController
+    ChessController --> Board
+    Board --> MoveValidator
+    Board --> CheckDetector
+    Board --> CheckmateDetector
+    MoveValidator --> Piece
+    CheckDetector --> Piece
+    CheckmateDetector --> Piece
+    ChessController --> GameTimer
+    ChessController --> GamePersistenceUI
+    GamePersistenceUI --> GameStore
+    LoginFrame --> UserStore
+    GameStore --> Board
 ```
 
-查看具体修改：
+### 3.3 数据流与依赖方向
 
-```bash
-git diff
+- **View 只依赖 Model 与 Controller 提供的接口**：`BoardPanel` 持有 `Board` 引用用于绘制棋子；`ChessController` 同时持有 `Board` 与 `BoardPanel`，负责把用户点击翻译成模型调用、再把模型变化刷新回视图。
+- **Model 不依赖任何 Swing 类**：`Board`、棋子、判定器都是纯 Java 逻辑，可独立测试。
+- **Controller 是唯一“胶水”**：所有按钮（暂停/悔棋/存读档/认输/求和/重新开始）的 `ActionListener` 都在 `Main` 里绑定到 `ChessController` 的方法上。
+
+```mermaid
+flowchart TD
+    U["用户点击"] --> V["BoardPanel 捕获坐标"]
+    V --> C["ChessController.mouseClicked → handleClick"]
+    C --> M["Board.tryMove"]
+    M --> MV["MoveValidator 预检"]
+    M --> CD["CheckDetector 将军判定"]
+    M --> CM["CheckmateDetector 胜负判定"]
+    C --> T["GameTimer 计时更新"]
+    C --> V2["BoardPanel.repaint / JLabel 刷新"]
 ```
-
-### Step 2：暂存修改
-
-如果需要提交当前目录下的所有新增、修改和删除内容：
-
-```bash
-git add .
-```
-
-如果只需要提交某个文件：
-
-```bash
-git add README.md
-```
-
-检查暂存状态：
-
-```bash
-git status
-```
-
-### Step 3：Commit
-
-```bash
-git commit -m "feat: implement piece movement"
-```
-
-`commit` 表示把暂存的修改保存为一次本地版本记录。
-
-推荐提交信息格式：
-
-| 前缀 | 含义 |
-|---|---|
-| `feat:` | 新功能 |
-| `fix:` | 修复 Bug |
-| `docs:` | 文档修改 |
-| `refactor:` | 重构代码 |
-| `test:` | 测试相关 |
-| `chore:` | 其他维护操作 |
-
-例如：
-
-```bash
-git commit -m "fix: prevent illegal moves"
-```
-
-### Step 4：Push 到 GitHub
-
-首次推送新分支：
-
-```bash
-git push -u origin feature/piece-movement
-```
-
-这里的 `-u` 会建立本地分支与对应远程分支的跟踪关系。
-
-以后在这个分支上再次提交，可以直接运行：
-
-```bash
-git push
-```
-
-注意三个概念：
-
-- `git add`：将修改放入暂存区。
-- `git commit`：把暂存内容保存为本地提交。
-- `git push`：将本地提交推送到远程仓库。
-
-**Commit 不等于 Push。只有 Push 之后，其他人才可以在 GitHub 上看到你的提交。**
-
-首次 Push 可能要求 GitHub 登录认证。按照浏览器或 Git Credential Manager 的提示登录即可，不需要把 GitHub 账号密码发给其他人。
 
 ---
 
-## 5. 创建 Pull Request
+## 4. 按评分标准逐项讲解
 
-Push 完成后，打开 GitHub 仓库。
+以下严格对照《Project_Evaluation_Sheet_中文.pdf》中的评分项，逐条说明**实现路径**（文件 → 类 → 方法）与**调用方法链条**。
 
-通常会看到：
+---
 
-`Compare & pull request`
+### Task 1 游戏初始化（10 分）
 
-点击进入 PR 创建页面。
+| 评分项 | 实现位置 | 说明 |
+|---|---|---|
+| ✅ 正确开始游戏 | `Main.openGame()` | 创建 `Board` + `ChessFrame` + `ChessController`，点击「开始对局」后才 `gameTimer.start()` |
+| ✅ 正确绘制棋盘（界河/九宫/初始棋子） | `BoardPanel.drawBoard()`、`Board.initializePieces()` | 自绘网格、九宫对角线、楚河汉界文字；红方在下（行 6~9），黑方在上（行 0~3） |
+| ✅ 正确显示游戏状态 | `ChessController.updateStatus()` | 状态栏显示「当前玩家：红方/黑方」 |
+| ✅ 可重新开始（不重跑代码） | `ChessController.startOrRestartGame()` / `restartGame()` | 「开始对局」按钮首次点击开始，之后变「重新开始」 |
+| ✅ 正确显示当前玩家 | `StatusText.currentPlayer()` | 被将军时附加「（被将军！）」 |
+| ✅ 游戏运行顺畅 | Swing EDT + `Timer` | 所有 UI 更新在事件分发线程，绘制用双缓冲 `JPanel` |
 
-如果没有出现提示，也可以手动进入：
+#### 实现路径与调用链
 
-`Pull requests → New pull request`
-
-### Step 1：确认分支方向
+**启动 → 开局：**
 
 ```text
-base: main
-compare: feature/piece-movement
+Main.main()
+  └─ SwingUtilities.invokeLater(...)
+       └─ new UserStore("users.txt")                    // 读取已注册用户
+       └─ new LoginFrame(store, Main::openStartScreen)  // 登录/注册/游客
+             └─ 成功后 onSuccess.accept(username)
+                  └─ Main.openStartScreen(username)
+                       └─ new StartFrame(username)       // 主菜单
+                            └─ 「开始对局」按钮
+                                 └─ Main.openGame(username)
+                                      ├─ new Board()                 // 摆放初始棋子
+                                      ├─ new ChessFrame(board, name) // 构建窗口/棋盘面板
+                                      ├─ new ChessController(...)    // 绑定所有组件
+                                      └─ setVisible(true)
 ```
 
-表示：
-
-把 `feature/piece-movement` 分支的修改，请求合并进入 `main`。
-
-**注意不要把 base 和 compare 选反。**
-
-### Step 2：填写 PR 信息
-
-标题示例：
+**初始化棋盘：**
 
 ```text
-feat: implement piece movement
+new Board()
+  └─ Board.initializePieces()
+       ├─ pieces[9][0..8] = 红方 车马相仕帅仕相马车
+       ├─ pieces[7][1]/[7][7] = 红炮
+       ├─ pieces[6][0,2,4,6,8] = 红兵
+       ├─ pieces[0][0..8] = 黑方 车马象士将士象马车
+       ├─ pieces[2][1]/[2][7] = 黑炮
+       └─ pieces[3][0,2,4,6,8] = 黑卒
 ```
 
-描述示例：
-
-```markdown
-## Changes
-- Implemented basic piece movement
-- Added board boundary checks
-- Fixed invalid move handling
-
-## Testing
-- [x] Project compiles
-- [x] Basic movement tested
-- [ ] Full game logic tested
-```
-
-### Step 3：创建 PR
-
-点击：
-
-`Create pull request`
-
-创建成功后，进入 PR 详情页面。
-
-PR 此时处于 `Open` 状态，表示等待处理，**并不意味着代码已经合并**。
-
-### Step 4：邀请另一位开发者审核
-
-在 PR 页面右侧找到：
-
-`Reviewers`
-
-选择另一位开发者，让对方负责审核。
-
-然后通知对方查看 PR。
-
----
-
-## 6. 审核别人的 PR（Review）
-
-这是双人协作中非常重要的一步。
-
-例如：
-
-- 开发者 A 完成棋子移动功能，创建 PR。
-- 开发者 B 检查代码，给出意见。
-- A 根据意见修改。
-- B 确认通过。
-- 最后合并到 `main`。
-
-### Step 1：进入 PR 页面
-
-打开 GitHub 仓库：
-
-`Pull requests → 选择待审核 PR`
-
-进入 PR 后，主要会看到：
-
-| 页面 | 作用 |
-|---|---|
-| Conversation | 查看 PR 讨论、审核记录与合并状态 |
-| Commits | 查看该 PR 包含的提交 |
-| Files changed | 查看具体代码修改 |
-| Checks | 查看自动化检查结果（如果已配置） |
-
-### Step 2：检查代码
-
-点击：
-
-`Files changed`
-
-GitHub 会显示代码差异：
-
-- 绿色：新增内容。
-- 红色：删除内容。
-
-审核时建议关注：
-
-1. 修改是否符合功能需求。
-2. 代码逻辑是否正确。
-3. 是否影响其他已有功能。
-4. 是否有明显的 Bug。
-5. 项目是否还能编译和运行。
-
-如果需要对某一行提出意见，可以将鼠标移动到对应行，点击旁边的 `+` 添加评论。
-
-### Step 3：提交 Review
-
-点击 `Review changes`。
-
-通常可以选择以下三种审核结果：
-
-**Comment**
-
-只发表评论，不明确批准或要求修改。
-
-**Approve**
-
-表示审核通过，认可该 PR 可以合并。
-
-**Request changes**
-
-表示发现需要修改的问题，希望作者修正后再次审核。
-
-选择后点击：
-
-`Submit review`
-
-注意：提出修改请求是否会强制阻止合并，取决于仓库的分支保护规则。没有相应规则时，Review 更多是一种协作约定。
-
-此外，GitHub 不允许 PR 作者批准自己的 PR。
-
-### Step 4：如果被要求修改代码
-
-PR 作者回到自己的本地功能分支：
-
-```bash
-git switch feature/piece-movement
-```
-
-根据 Reviewer 的意见修改代码。
-
-然后重新提交：
-
-```bash
-git add .
-git commit -m "fix: address review feedback"
-git push
-```
-
-**不需要重新创建 PR。**
-
-新的 Commit Push 到对应分支后，原来的 PR 会自动更新。
-
-Reviewer 可以再次检查，然后提交 `Approve`。
-
----
-
-## 7. 合并 PR
-
-审核通过后，进入 PR 的 `Conversation` 页面。
-
-确认：
-
-- 功能实现正确。
-- 没有需要继续处理的 Review 意见。
-- 没有未解决的合并冲突。
-- 满足仓库配置的合并要求。
-
-点击：
-
-`Merge pull request`
-
-然后点击：
-
-`Confirm merge`
-
-成功后，PR 会显示 `Merged` 状态。
-
-此时远程仓库的 `main` 已经包含该功能。
-
-对于本项目，建议由 Reviewer 在审核通过后执行 Merge，减少误操作。实际能否合并仍取决于账号权限及仓库规则。
-
-### 删除远程功能分支
-
-合并成功后，GitHub 通常会提供：
-
-`Delete branch`
-
-如果该分支不再需要，可以删除它。
-
-删除已经合并的功能分支不会删除进入 `main` 的代码。
-
----
-
-## 8. 合并后同步本地代码
-
-非常重要：
-
-**GitHub 上的 main 更新，不代表本地 main 自动更新。**
-
-每位开发者都应该执行：
-
-```bash
-git switch main
-git pull origin main
-```
-
-如果本地测试分支已经合并，可以删除：
-
-```bash
-git branch -d feature/piece-movement
-```
-
-这样，下一次开发就可以从最新的 `main` 重新创建功能分支。
-
-不要长期在旧分支上连续开发多个无关功能。
-
----
-
-## 9. 双人 Git 工作流实战测试
-
-在正式开发象棋项目之前，建议两个人完整测试一轮 Git 协作流程。
-
-为了避免影响业务代码，测试只添加简单的文本文件。
-
-### Round 1：开发者 A 提交，开发者 B 审核
-
-**开发者 A：创建测试分支**
-
-```bash
-git switch main
-git pull origin main
-git switch -c test/workflow-a
-```
-
-创建一个测试文件（在 Git Bash 中运行）：
-
-```bash
-mkdir -p collab-test
-echo "Hello from developer A" > collab-test/developer-a.txt
-```
-
-提交修改：
-
-```bash
-git add collab-test/developer-a.txt
-git commit -m "test: verify workflow A"
-git push -u origin test/workflow-a
-```
-
-进入 GitHub，创建 PR：
+初始棋盘（`row` 0 在上为黑方，`row` 9 在下为红方）：
 
 ```text
-base: main
-compare: test/workflow-a
+    col:  0     1     2     3     4     5     6     7     8
+row 0    [车]  [马]  [象]  [士]  [将]  [士]  [象]  [马]  [车]     ← 黑方
+row 1     ·     ·     ·     ·     ·     ·     ·     ·     ·
+row 2     ·   [炮]    ·     ·     ·     ·     ·   [炮]    ·
+row 3   [卒]    ·   [卒]    ·   [卒]    ·   [卒]    ·   [卒]
+row 4     ·     ·     ·     ·     ·     ·     ·     ·     ·     ← 楚河
+row 5     ·     ·     ·     ·     ·     ·     ·     ·     ·     ← 汉界
+row 6   [兵]    ·   [兵]    ·   [兵]    ·   [兵]    ·   [兵]
+row 7     ·   [炮]    ·     ·     ·     ·     ·   [炮]    ·
+row 8     ·     ·     ·     ·     ·     ·     ·     ·     ·
+row 9    [车]  [马]  [相]  [仕]  [帅]  [仕]  [相]  [马]  [车]     ← 红方
 ```
 
-指定开发者 B 为 Reviewer。
-
-**开发者 B：审核**
-
-1. 打开 GitHub 项目。
-2. 进入 `Pull requests`。
-3. 选择 A 创建的 PR。
-4. 点击 `Files changed`。
-5. 检查 `developer-a.txt` 内容。
-6. 点击 `Review changes`。
-7. 选择 `Approve`。
-8. 点击 `Submit review`。
-9. 按团队约定合并该 PR。
-
-**双方：同步 main**
-
-```bash
-git switch main
-git pull origin main
-```
-
-查看项目中的 `collab-test/developer-a.txt`，确认 A 的修改已经进入主分支。
-
-### Round 2：开发者 B 提交，开发者 A 审核
-
-交换角色。
-
-**开发者 B：**
-
-```bash
-git switch main
-git pull origin main
-git switch -c test/workflow-b
-```
-
-创建测试文件：
-
-```bash
-mkdir -p collab-test
-echo "Hello from developer B" > collab-test/developer-b.txt
-```
-
-提交并推送：
-
-```bash
-git add collab-test/developer-b.txt
-git commit -m "test: verify workflow B"
-git push -u origin test/workflow-b
-```
-
-在 GitHub 创建 PR：
+**重新开始：**
 
 ```text
-base: main
-compare: test/workflow-b
+「重新开始」按钮
+  └─ ChessController.startOrRestartGame()
+       ├─ 首次：started=true → 按钮改「重新开始」→ gameTimer.start()
+       └─ 之后：restartGame()
+            ├─ board.reset()               // 清空 + 重新摆棋 + 清历史/悔棋栈
+            ├─ clearSelection()            // 取消选中
+            ├─ boardPanel.clearCheck()     // 停止将军闪烁
+            ├─ gameEnded=false; paused=false
+            ├─ gameTimer.restart()         // 双方时间复位、红方重新计时
+            └─ updateStatus()              // 显示「当前玩家：红方」
 ```
 
-指定开发者 A 为 Reviewer。
+---
 
-**开发者 A：**
+### Task 2 多用户登录（15 分）
 
-1. 查看 B 的 PR。
-2. 进入 `Files changed`。
-3. 检查修改内容。
-4. 选择 `Approve` 并提交 Review。
-5. 按团队约定合并 PR。
+| 评分项 | 实现位置 | 说明 |
+|---|---|---|
+| ✅ 登录界面 + 密码验证 | `LoginFrame` + `UserStore.login()` | 密码以 SHA-256 摘要比对 |
+| ✅ 游客模式无需登录、无法存档 | `LoginFrame` 游客按钮 + `GamePersistenceUI` 校验 `LoginFrame.isGuest` | 游客进入主菜单但存/读档会弹窗拒绝 |
+| ✅ 注册（用户名重复不可注册） | `RegisterDialog` + `UserStore.register()` | `users.containsKey(username)` 防重复 |
+| ✅ 退出后重新运行仍可登录 | `UserStore.save()` 写回 `users.txt`，启动时 `load()` | 持久化到根目录 `users.txt` |
 
-合并完成后，双方运行：
+#### 实现路径与调用链
 
-```bash
-git switch main
-git pull origin main
+```mermaid
+sequenceDiagram
+    participant U as 用户
+    participant LF as LoginFrame
+    participant RD as RegisterDialog
+    participant US as UserStore
+    participant F as users.txt
+
+    U->>LF: 输入用户名/密码点「注册」
+    LF->>RD: new RegisterDialog(store, onSuccess)
+    U->>RD: 填用户名 + 两次密码
+    RD->>US: register(username, password)
+    US->>US: containsKey 查重 + hash(SHA-256)
+    US->>F: save() 写 "用户名:密码摘要"
+    RD-->>LF: onSuccess.accept(username)
+    LF-->>Main: onSuccess 回调打开主菜单
+
+    U->>LF: 下次启动输入账号点「登录」
+    LF->>US: login(username, password)
+    US->>F: load() 已读取用户表
+    US-->>LF: true/false
+    LF-->>Main: 校验通过打开主菜单
 ```
 
-检查：
+**关键实现细节：**
 
-```bash
-ls collab-test
-```
+- 密码**不落明文**：`UserStore.hash()` 使用 `MessageDigest.getInstance("SHA-256")` 生成十六进制摘要，`users.txt` 中只保存摘要。
+- `users.txt` 格式：每行 `用户名:密码摘要`（`:` 分隔），启动时 `load()` 解析；读文件失败时按空用户表处理，不影响游客模式进入。
+- `LoginFrame.isGuest` 与 `LoginFrame.userName` 是两个静态字段：前者决定能否存读档，后者写入存档表示归属。
 
-预期能看到：
+---
+
+### Task 3 存读档（15 分）
+
+| 评分项 | 实现位置 | 说明 |
+|---|---|---|
+| ✅ 登录用户可存读档 | `GamePersistenceUI.saveGame()/loadGame()` + `GameStore` | 通过 `JFileChooser` 选择 `.txt` 文件 |
+| ✅ 存档可覆盖 | `JFileChooser.showSaveDialog` + 默认文件名 | 选择已有文件即可覆盖 |
+| ✅ 存档含棋子位置、回合等信息 | `GameStore.save()` | 写入 `TURN`、10 行 `ROW`、`HISTORY` |
+| ✅ 损坏存档不崩溃 | `GameStore.load()` 全量校验 | 表头/用户名/回合/棋盘/棋子名/数量/历史逐项校验，异常弹窗提示 |
+| ✅ 只能读自己的存档 | `GameStore.load()` 校验 `Name` 行 | 存档内 `Name` 必须等于当前 `LoginFrame.userName` |
+
+#### 实现路径与调用链
+
+**保存：**
 
 ```text
-developer-a.txt
-developer-b.txt
+「保存对局」按钮
+  └─ ChessController.saveGame()
+       └─ GamePersistenceUI.saveGame(board, boardPanel)
+            ├─ 游客校验（isGuest == true → 弹窗拒绝，直接 return）
+            ├─ JFileChooser 选择文件（自动补全 .txt）
+            └─ new GameStore().save(board, file)
+                 ├─ 写表头 "#XQSAVE1"
+                 ├─ 写 "Name" + LoginFrame.userName
+                 ├─ 写 "TURN R|B"
+                 ├─ 写 10 行 "ROW R车 B马 ..."（空位为 "--"）
+                 └─ 写 "HISTORY n" + 每条 7 字段走棋记录
 ```
 
-两个测试文件都成功合并到 `main`，说明双方已经完成了一次完整的双向协作测试。
+**读取：**
 
-测试结束后，可以再通过一个 `chore` 分支和 PR 删除测试文件，保持项目整洁。
+```text
+「读取对局」按钮
+  └─ ChessController.loadGame()
+       └─ GamePersistenceUI.loadGame(board, boardPanel, afterLoad)
+            ├─ 游客校验
+            ├─ JFileChooser 选择文件
+            └─ new GameStore().load(board, file)
+                 ├─ 校验表头 / 用户名 / TURN
+                 ├─ 校验 10×9 棋盘编码 + 双方将帅各 1 枚 + 每方 ≤15 子
+                 ├─ 校验 HISTORY 条数与每条 7 字段合法性
+                 ├─ 全部通过后：
+                 │    board.clearPieces()
+                 │    board.setPieceAt(...)        // 恢复棋子
+                 │    board.restoreHistory(records) // 恢复历史 + 重建悔棋栈
+                 │    board.setTurn(redTurn)
+                 │    board.resetGameState()
+                 └─ 异常抛 SaveFormatException/IOException
+            ├─ afterLoad.run()  // 刷新选中/上一步/将军特效/状态
+            └─ 弹窗「读取成功」
+```
+
+> **关键设计**：`GameStore.load()` 先在一个临时 `Piece[][]` 中解析校验，**全部通过后才写入 `Board`**。因此即使读入的是损坏文件，也绝不会破坏当前正在进行的对局，程序不报错不崩溃。
 
 ---
 
-## 10. 日常开发常用命令速查
+### Task 4 游戏运行（30 分）
 
-| 命令 | 作用 |
-|---|---|
-| `git status` | 查看仓库状态 |
-| `git branch` | 查看本地分支 |
-| `git branch -a` | 查看本地和远程分支 |
-| `git switch main` | 切换到 main |
-| `git pull origin main` | 更新本地 main |
-| `git switch -c feature/xxx` | 创建并切换功能分支 |
-| `git diff` | 查看尚未暂存的修改 |
-| `git add .` | 暂存当前目录中的修改 |
-| `git commit -m "message"` | 创建提交 |
-| `git push` | 推送到已关联的远程分支 |
-| `git log --oneline -5` | 查看最近五次提交 |
-| `git remote -v` | 查看远程仓库连接 |
-| `git branch -d branch-name` | 删除已合并的本地分支 |
+这是评分权重最高的部分，核心逻辑分布在 `model` 包。
 
-### 日常工作流最简版
+#### 4.1 走子总流程（调用方法链条）
 
-每次开始新任务：
-
-```bash
-git switch main
-git pull origin main
-git switch -c feature/my-task
+```mermaid
+flowchart TD
+    A["用户点击棋盘交叉点"] --> B["BoardPanel.getIntersectionAt(x,y)"]
+    B --> C["ChessController.mouseClicked"]
+    C --> D["handleClick(row,col)"]
+    D --> E{"未开局/已结束/暂停?"}
+    E -- 是 --> Z["直接忽略"]
+    E -- 否 --> F{"是否已有选中棋子?"}
+    F -- 否 --> G["select() 选中该子"]
+    F -- 是 --> H{"点击己方另一子?"}
+    H -- 是 --> G
+    H -- 否 --> I["board.tryMove(fromRow,fromCol,toRow,toCol)"]
+    I --> J["MoveValidator.resolveMove() 预检"]
+    J --> K{"局部走法合法?"}
+    K -- 否 --> Z2["返回 ILLEGAL，保留选中"]
+    K -- 是 --> L{"目标是对方将/帅?"}
+    L -- 是 --> M["吃将获胜：设置 RED_WIN/BLACK_WIN"]
+    L -- 否 --> N["试走一步"]
+    N --> O{"走后己方被将军?"}
+    O -- 是 --> P["回滚，返回 SELF_CHECK，弹窗提示"]
+    O -- 否 --> Q["记录历史 + 悔棋栈 + 切换回合"]
+    Q --> R{"对方无任何合法走法?"}
+    R -- 是 --> S["绝杀(被将军)/困毙(未将军)判负"]
+    R -- 否 --> T["SUCCESS：刷新状态/上一步/特效/计时"]
 ```
 
-开发结束：
+对应的代码调用链：
 
-```bash
-git status
-git add .
-git commit -m "feat: describe your changes"
-git push -u origin feature/my-task
+```text
+BoardPanel.mouseClicked（由 ChessController 监听）
+  └─ ChessController.mouseClicked(event)
+       └─ ChessController.handleClick(row, col)
+            └─ Board.tryMove(fromRow, fromCol, toRow, toCol)
+                 ├─ MoveValidator.resolveMove(...)     // ① 走法预检
+                 │    ├─ 状态/边界/同点/无子/回合/友方占用检查
+                 │    └─ piece.canMove(board, ...)     // ② 七种棋子各自规则
+                 ├─ 吃将分支：gameState = RED_WIN/BLACK_WIN
+                 ├─ 试走 + CheckDetector.isInCheck()  // ③ 不能送将
+                 ├─ undoStack.push(UndoEntry)          // ④ 记录悔棋
+                 ├─ history.add(MoveRecord)            // ⑤ 记录历史
+                 ├─ turn = !turn                       // ⑥ 切换回合
+                 └─ CheckmateDetector.hasAnyLegalMove() // ⑦ 绝杀/困毙
+            └─ 返回 SUCCESS 后：
+                 ├─ clearSelection()
+                 ├─ updateStatus()        // StatusText.currentPlayer
+                 ├─ updateLastMoveLabel() // StatusText.lastMove
+                 ├─ updateCheckEffect()   // 被将军闪烁
+                 └─ gameTimer.onMoveCompleted()
 ```
 
-然后在 GitHub 创建 PR，邀请对方 Review。
+#### 4.2 七种棋子走法规则详解
 
-合并结束：
+所有棋子都继承抽象类 `Piece`，重写 `canMove(Board, fromRow, fromCol, toRow, toCol)`。`Board` 用 `Piece[][]` 数组存子，`null` 表示空位。
 
-```bash
-git switch main
-git pull origin main
+| 棋子 | 类 | 规则实现要点 |
+|---|---|---|
+| 车 | `ChariotPiece` | 同横/竖线；沿路径逐格检查，中间有子即阻挡（**直线无障碍**） |
+| 马 | `HorsePiece` | 行 2 列 1 或 行 1 列 2（日字）；取起终中点作“马腿”，有子则蹩脚 |
+| 炮 | `CannonPiece` | 直走时路径 0 子；吃子时路径上**恰好 1 个炮架** |
+| 仕/士 | `AdvisorPiece` | 行列各变化 1（斜走一步）；列 3~5；红方行 7~9，黑方行 0~2（九宫内） |
+| 相/象 | `ElephantPiece` | 行列各变化 2（田字）；不能过河（红行 5~9，黑行 0~4）；象眼（中点）无子 |
+| 将/帅 | `GeneralPiece` | 曼哈顿距离 == 1（直线一步）；列 3~5；己方九宫内 |
+| 兵/卒 | `SoldierPiece` | 一步；红向上（`toRow-fromRow<=0`）黑向下；未过河只能直走，过河后可横走，**不可后退** |
+
+**棋子走法调用链（以“马”为例）：**
+
+```text
+Board.tryMove(...)
+  └─ MoveValidator.resolveMove(...)          // 先做通用预检
+       └─ piece.canMove(board, fromRow, fromCol, toRow, toCol)
+            └─ HorsePiece.canMove(...)
+                 ├─ dr=abs(toRow-fromRow), dc=abs(toCol-fromCol)
+                 ├─ 校验 (dr==2 && dc==1) || (dr==1 && dc==2)
+                 ├─ 计算马腿：dr==2 时 (toRow+fromRow)/2，否则 (toCol+fromCol)/2
+                 └─ 马腿有子 → return false
+```
+
+#### 4.3 将军（Check）判定
+
+`CheckDetector.isInCheck(Board, isRed)` 做两件事：
+
+1. **普通将军**：遍历棋盘上所有敌方棋子，只要任意一枚能 `canMove` 到己方将/帅位置，即为被将军。
+2. **将帅照面**：双方将/帅同列且中间无子 → 也判被将军（对应规则“将帅不得照面”）。
+
+```text
+Board.isCheck()                        // 当前行动方是否被将军
+  └─ CheckDetector.isInCheck(this, turn)
+       ├─ findGeneral(isRed) 定位己方将/帅
+       ├─ 遍历敌方棋子，任一 canMove 到将帅位置 → true
+       └─ 将帅照面检查（同列 + 中间无子）→ true
+```
+
+#### 4.4 不能“送将”（走后己方被将军）
+
+`Board.tryMove()` 在真正落子前先**试走**，再调 `CheckDetector.isInCheck(this, piece.isRed())`：
+
+- 若走后己方将帅被将军 → 撤销试走（把子和被吃子放回原位），返回 `MoveResult.SELF_CHECK`；
+- 控制器收到 `SELF_CHECK` 后弹窗「你正在被将军，必须先解除将军！」并**保留选中**，让玩家重选落点。
+
+#### 4.5 绝杀（将死）与困毙
+
+每次成功走子并切换回合后，`Board.tryMove()` 调用 `CheckmateDetector.hasAnyLegalMove(board)`：
+
+- 遍历当前行动方每一枚棋子、每一个目标点，做**无副作用试走**（`isMoveSafe`），判断是否存在“走法合法且走后己方将帅安全”的着法；
+- 若**一个都没有**：`endReason = 被将军 ? "绝杀" : "困毙"`，当前行动方判负，对方获胜。
+
+```text
+Board.tryMove(...) 成功走子并 turn=!turn 后
+  └─ CheckmateDetector.hasAnyLegalMove(board)
+       └─ 双重循环遍历己方每子每个目标点
+            └─ isMoveSafe(...)：piece.canMove + 试走 + CheckDetector 安全
+                 └─ 存在任一 → true；否则 false
+```
+
+#### 4.6 吃子 / 认输 / 和棋 / 上一步显示
+
+| 评分项 | 实现位置 | 调用链 |
+|---|---|---|
+| 吃子 | `Board.tryMove()` | 目标点有敌子 → 覆盖；被吃子记入 `UndoEntry.captured` 与 `MoveRecord.capturedName` |
+| 认输 | `ChessController.giveUp()` | 当前回合方认输 → `endGame("对方认输")` |
+| 和棋 | `ChessController.offerDraw()` | 弹出确认框，双方同意 → `endGame("双方和棋")` |
+| 上一步显示 | `StatusText.lastMove()` | 取 `history` 最后一条，格式 `上一步：马 A1 -> C2（吃掉车）` |
+
+**上一步显示坐标换算：** 内部坐标 `(row,col)` 转换为界面习惯 `列字母 A-I + 行号 1-10`：
+
+```java
+String.format("上一步：%s %c%d -> %c%d",
+    last.pieceName,
+    'A' + last.fromCol, Board.ROWS - last.fromRow,   // col→字母, row→行号
+    'A' + last.toCol,   Board.ROWS - last.toRow);
+```
+
+#### 4.7 对局结束状态机
+
+`Board.GameState` 枚举：`PLAYING / RED_WIN / BLACK_WIN / DRAW`，配合 `endReason`（`绝杀`/`困毙`/`吃掉对方将帅`）。
+
+```mermaid
+stateDiagram-v2
+    [*] --> PLAYING: new Board / reset
+    PLAYING --> RED_WIN: 黑方无合法走法(绝杀/困毙) / 黑超时 / 黑认输 / 红吃黑将
+    PLAYING --> BLACK_WIN: 红方无合法走法(绝杀/困毙) / 红超时 / 红认输 / 黑吃红将
+    PLAYING --> DRAW: 双方同意和棋
+    RED_WIN --> PLAYING: restartGame / 读档
+    BLACK_WIN --> PLAYING: restartGame / 读档
+    DRAW --> PLAYING: restartGame / 读档
+```
+
+> 结束后棋盘被锁定（`gameEnded=true`），不再响应走子；点击「重新开始」才可重开。
+
+---
+
+### Task 5 图形化界面（10 分）
+
+| 评分项 | 实现位置 | 说明 |
+|---|---|---|
+| ✅ 图形界面显示游戏 | `ChessFrame` + `BoardPanel` | 自绘棋盘与棋子，`repaint()` 刷新 |
+| ✅ 点击棋子移动 | `ChessController extends MouseAdapter` | `BoardPanel.addMouseListener(controller)`，坐标反算交叉点 |
+| ✅ 无需命令行交互 | 全程 Swing | 所有输入输出都是窗口/弹窗 |
+| ✅ 界面显示无异常 | 防偏移固定尺寸、布局管理器 | 状态栏标签按最长文本预置宽度，避免文本变长导致棋盘跳动 |
+
+**点击坐标反算（关键实现）：**
+
+```text
+鼠标点击
+  └─ ChessController.mouseClicked(event)
+       └─ BoardPanel.getIntersectionAt(x, y)
+            ├─ col = round((x - MARGIN) / CELL_SIZE)
+            ├─ row = round((y - MARGIN) / CELL_SIZE)
+            ├─ 越界 → 返回 null
+            ├─ 计算到最近交叉点距离，超过 HIT_RADIUS → 返回 null
+            └─ 返回 new Point(col, row)
+```
+
+> 注意 `getIntersectionAt` 返回的 `Point` 以 `(col, row)` 存储，控制器再调 `handleClick(position.y, position.x)` 转回 `(row, col)`，保证模型层始终用 `(row, col)`。
+
+---
+
+### Task 6 / Advanced 高级功能
+
+评分表允许的高级功能中，本项目实现了以下多项（均已完整集成到对局流程）：
+
+#### 6.1 悔棋（Undo）⭐
+
+悔棋由 **`Board` 的 `UndoEntry` 栈** + **`GameTimer` 的时间回退**共同完成。
+
+**数据结构：**
+
+```java
+// Board 内部类
+private static final class UndoEntry {
+    final int fromRow, fromCol, toRow, toCol;
+    final Piece moved;    // 走动的棋子
+    final Piece captured; // 被吃的棋子，null 表示未吃子
+}
+private final Deque<UndoEntry> undoStack = new ArrayDeque<>();
+```
+
+**调用链：**
+
+```text
+「悔棋」按钮
+  └─ ChessController.undoMove()
+       ├─ 未开始/已结束/暂停 → 直接忽略
+       └─ Board.undoMove()
+            ├─ undoStack 空 → return false → 弹窗「当前没有可悔的棋步」
+            ├─ UndoEntry entry = undoStack.pop()
+            ├─ pieces[toRow][toCol] = entry.captured   // 恢复被吃子
+            ├─ pieces[fromRow][fromCol] = entry.moved  // 放回原位置
+            ├─ history.remove(size-1)                  // 移除最后一条历史
+            ├─ turn = entry.moved.isRed()              // 回到该走子方
+            ├─ gameState = PLAYING; endReason = null   // 恢复对局状态
+            └─ return true
+       └─ 成功后：
+            ├─ clearSelection()
+            ├─ updateStatus()
+            ├─ updateLastMoveLabel()
+            ├─ updateCheckEffect()
+            └─ gameTimer.onMoveUndone()   // 收回 +5 秒并换回计时方
+```
+
+**悔棋的时间回退**（`GameTimer.onMoveUndone()`）：
+
+```java
+redToMove = !redToMove;                       // 回到上一手走子方
+moveElapsedMs = 0;
+if (redToMove) redBankMs = max(0, redBankMs - INCREMENT_MS);   // 收回 5 秒加成
+else           blackBankMs = max(0, blackBankMs - INCREMENT_MS);
+```
+
+> 读档时 `Board.restoreHistory()` 会根据历史记录**重建** `undoStack`，因此读档后依然可以继续悔棋。
+
+#### 6.2 计时器（Timer）⭐
+
+`GameTimer` 用 `javax.swing.Timer`（100ms 一个 tick）实现**每方总时限 + 每步限时 + 步时加成**：
+
+| 规则 | 常量 | 值 |
+|---|---|---|
+| 每方总时间 | `TOTAL_BANK_MS` | 25 分钟 |
+| 每步限时 | `MOVE_LIMIT_MS` | 1 分钟 |
+| 每走一步加成 | `INCREMENT_MS` | +5 秒 |
+| 读秒提示阈值 | `COUNTDOWN_MS` | ≤ 30 秒 |
+| Tick 间隔 | `TICK_MS` | 100 ms |
+
+**调用链：**
+
+```text
+gameTimer.start()                       // 开局（第一次点「开始对局」）
+  └─ running=true; lastTickAt=now; ticker.start()
+
+ticker 每 100ms 触发一次
+  └─ GameTimer.tick()
+       ├─ advance(now - lastTickAt)
+       │    ├─ 当前方 bankMs 扣减 delta
+       │    ├─ moveElapsedMs 累加
+       │    └─ bank 耗尽 或 步时超限 → stopClock + listener.onTimeout(redToMove)
+       └─ listener.onTick() → ChessController.refreshTimerLabel()
+
+走子成功
+  └─ GameTimer.onMoveCompleted()
+       ├─ 当前方 bank += 5s
+       ├─ moveElapsedMs = 0
+       └─ redToMove = !redToMove   // 换对方计时
+
+暂停/继续
+  ├─ pause()  → ticker.stop()，冻结计时
+  └─ resume() → lastTickAt=now, ticker.start()
+```
+
+**超时判负：**
+
+```text
+GameTimer.advance() 检测超时
+  └─ listener.onTimeout(redTimedOut)
+       └─ ChessController.handleTimeout(redTimedOut)
+            └─ endGame(winner + "获胜（超时）", ...)
+                 ├─ gameEnded = true
+                 ├─ gameTimer.stopClock()
+                 └─ 弹窗宣布胜负
+```
+
+**界面呈现**：`timerLabel` 显示 `▶ 红方 25:00　黑方 25:00`，`▶` 标记正在计时的一方；暂停显示「（暂停）」，总时间 ≤30 秒显示「（读秒）」且标签文字变红。
+
+#### 6.3 界面美化（UI Beautification）⭐
+
+- **主菜单 `StartFrame`**：曜石黑渐变背景、金色标题、自绘对称渐隐金线 + 中心菱形纹样、扁平化悬停变色按钮、回车键直接开始。
+- **对局窗口 `ChessFrame`**：自绘 `StyledButton` 圆角渐变按钮（普通键深底金字 / 主键金底深字），悬停/按压有明暗反馈；1px 圆角描边 `RoundedBorder`。
+- **棋子 `BoardPanel.drawModernPiece()`**：柔和落影 + 哑光对角渐变 + 顶部柔光 + 金属细环 + 深色收边；红方胭脂红配香槟金环，黑方曜石黑配钛银环。
+- **棋盘 `BoardPanel.drawBoard()`**：木质底色、棕褐网格、九宫对角线、楚河汉界衬线大字。
+- **防抖动**：状态栏标签按最长可能文本预置 `PreferredSize`，将军/读秒/终局提示变长时棋盘不偏移。
+
+```text
+ChessFrame 构造
+  ├─ styledButton(text, primary)  → new StyledButton(...)
+  │    └─ paintComponent() 自绘渐变圆角
+  └─ BoardPanel.paintComponent()
+       ├─ drawBoard(g)   // 网格 + 九宫 + 楚河汉界
+       └─ drawPieces(g)  // 每枚棋子 drawModernPiece + 文字
+```
+
+#### 6.4 被将军红圈闪烁特效
+
+被将军时，`ChessController.updateCheckEffect()` 定位当前行动方将/帅，调用 `BoardPanel.showCheck(row,col)`：
+
+```text
+updateCheckEffect()
+  └─ board.isCheck() 为 true
+       └─ board.findGeneral(board.isRedTurn())
+            └─ boardPanel.showCheck(row, col)
+                 └─ checkTimer = Timer(350ms)：checkFlashVisible 翻转 + repaint()
+                      └─ drawPieces() 中在将/帅位置画红色粗圈（闪烁）
+```
+
+#### 6.5 上一步文字显示（高级/规范项）
+
+`StatusText.lastMove()` 从 `history` 取最后一条 `MoveRecord`，输出 `上一步：马 A1 -> C2（吃掉车）`，配合吃子信息。
+
+#### 6.6 认输 / 求和（规范项 + 高级交互）
+
+```text
+「认输」→ ChessController.giveUp()
+  └─ 当前回合方认输 → endGame(对方获胜（认输）)
+
+「求和」→ ChessController.offerDraw()
+  └─ JOptionPane.showConfirmDialog「对方请求和棋，是否同意？」
+       ├─ 同意 → endGame(双方和棋)
+       └─ 拒绝 → 继续对局
+```
+
+#### 6.7 存档格式完整性校验（高级健壮性）
+
+`GameStore.load()` 逐层校验（详见 Task 3），任何格式/内容错误都抛 `SaveFormatException`，由 `GamePersistenceUI` 弹窗「存档无效」，**不崩溃、不影响当前局面**。
+
+---
+
+## 5. 关键调用链条汇总（时序图）
+
+### 5.1 完整启动流程
+
+```mermaid
+sequenceDiagram
+    participant M as Main
+    participant LF as LoginFrame
+    participant US as UserStore
+    participant SF as StartFrame
+    participant CF as ChessFrame
+    participant CC as ChessController
+    participant B as Board
+
+    M->>US: new UserStore("users.txt") → load()
+    M->>LF: new LoginFrame(store, Main::openStartScreen)
+    LF-->>M: 登录/注册/游客成功 → onSuccess.accept(username)
+    M->>SF: openStartScreen(username)
+    SF-->>M: 点击「开始对局」
+    M->>B: new Board() → initializePieces()
+    M->>CF: new ChessFrame(board, username)
+    M->>CC: new ChessController(board, panel, labels, buttons)
+    M->>CF: 绑定各按钮 ActionListener 到 CC
+    CF-->>M: setVisible(true)
+```
+
+### 5.2 一次合法走子（含将军/绝杀判定）
+
+```mermaid
+sequenceDiagram
+    participant U as 用户
+    participant BP as BoardPanel
+    participant CC as ChessController
+    participant B as Board
+    participant MV as MoveValidator
+    participant CD as CheckDetector
+    participant CM as CheckmateDetector
+    participant T as GameTimer
+
+    U->>BP: 点击起点棋子（选中）
+    BP->>CC: mouseClicked → handleClick → select()
+    U->>BP: 点击目标交叉点
+    BP->>CC: getIntersectionAt → handleClick(row,col)
+    CC->>B: tryMove(from,to)
+    B->>MV: resolveMove() 预检 + piece.canMove()
+    MV-->>B: 返回合法棋子
+    B->>B: 试走一步
+    B->>CD: isInCheck(己方) → 送将检查
+    CD-->>B: false（安全）
+    B->>B: 记录 history + undoStack，turn 切换
+    B->>CM: hasAnyLegalMove(对方)
+    CM-->>B: true（对方还能走）→ PLAYING
+    B-->>CC: MoveResult.SUCCESS
+    CC->>CC: clearSelection + updateStatus + updateLastMoveLabel + updateCheckEffect
+    CC->>T: onMoveCompleted()（+5s、换方计时）
+    CC->>BP: repaint()
+```
+
+### 5.3 悔棋时序
+
+```mermaid
+sequenceDiagram
+    participant U as 用户
+    participant CC as ChessController
+    participant B as Board
+    participant T as GameTimer
+    participant BP as BoardPanel
+
+    U->>CC: 点击「悔棋」
+    CC->>B: undoMove()
+    B->>B: pop UndoEntry，恢复 moved/captured，删历史，turn 回退
+    B-->>CC: true
+    CC->>T: onMoveUndone()（收回 5s、换回计时方）
+    CC->>CC: clearSelection/updateStatus/updateLastMoveLabel/updateCheckEffect
+    CC->>BP: repaint()
+```
+
+### 5.4 存读档时序
+
+```mermaid
+sequenceDiagram
+    participant U as 用户
+    participant CC as ChessController
+    participant UI as GamePersistenceUI
+    participant GS as GameStore
+    participant B as Board
+    participant F as 文件
+
+    U->>CC: 点击「保存对局」
+    CC->>UI: saveGame(board, panel)
+    UI->>UI: 游客校验 + JFileChooser
+    UI->>GS: save(board, file)
+    GS->>F: 写 #XQSAVE1/Name/TURN/ROW×10/HISTORY
+    UI-->>U: 弹窗「保存成功」
+
+    U->>CC: 点击「读取对局」
+    CC->>UI: loadGame(board, panel, afterLoad)
+    UI->>GS: load(board, file)
+    GS->>F: 读取并逐项校验
+    GS->>B: 校验通过 → clearPieces/setPieceAt/restoreHistory/setTurn/resetGameState
+    UI->>CC: afterLoad.run()
+    UI-->>U: 弹窗「读取成功」
 ```
 
 ---
 
-## 11. 常见问题
+## 6. 存档文件格式
 
-### Q1：Clone 后还要创建远程连接吗？
+存档为 UTF-8 文本文件（`.txt`），示例：
 
-不需要。
-
-`git clone` 会自动配置 `origin`。只有自行通过 `git init` 初始化本地仓库、且尚未配置远程仓库时，才通常需要使用 `git remote add origin`。
-
-### Q2：为什么 Push 被拒绝？
-
-可能原因包括：
-
-- 没有接受 GitHub 仓库邀请。
-- 登录认证失败。
-- 当前账号没有写入权限。
-- 远程同名分支已经有本地尚未获取的新提交。
-- 仓库规则限制了 Push。
-
-先检查：
-
-```bash
-git status
-git remote -v
+```text
+#XQSAVE1
+Nameadmin
+TURN R
+ROW R车 R马 R相 R仕 R帅 R仕 R相 R马 R车
+ROW -- -- -- -- -- -- -- -- --
+ROW -- R炮 -- -- -- -- -- R炮 --
+ROW R兵 -- R兵 -- R兵 -- R兵 -- R兵
+ROW -- -- -- -- -- -- -- -- --
+ROW -- -- -- -- -- -- -- -- --
+ROW B卒 -- B卒 -- B卒 -- B卒 -- B卒
+ROW -- B炮 -- -- -- -- -- B炮 --
+ROW -- -- -- -- -- -- -- -- --
+ROW B车 B马 B象 B士 B将 B士 B象 B马 B车
+HISTORY 2
+9,1,7,2,1,马,--
+7,7,4,7,0,炮,R兵
 ```
 
-不要为了绕过错误直接使用 `git push --force`。
-
-### Q3：修改了代码，但切换不了分支？
-
-可能存在未提交的修改。
-
-运行：
-
-```bash
-git status
-```
-
-确认修改后，可以选择 Commit，或者暂存当前工作：
-
-```bash
-git stash
-```
-
-在合适的分支恢复：
-
-```bash
-git stash pop
-```
-
-使用 `stash` 前应清楚当前修改属于哪个任务，避免恢复到错误分支。
-
-### Q4：PR 出现 Merge conflict 怎么办？
-
-说明两个分支修改了彼此冲突的内容，需要手动解决。
-
-不要随意覆盖对方的代码。
-
-建议先与另一位开发者确认冲突部分，再通过 VS Code 的冲突解决工具处理。
-
-### Q5：每次修改代码都要新建 PR 吗？
-
-不需要。
-
-一个功能分支可以有多个 Commit。
-
-只要 PR 尚未合并，继续向该分支 Push，原 PR 就会自动更新。
-
-一个功能开发完成后，通常只需要一个 PR。
-
-### Q6：为什么我看不到 Approve 选项？
-
-可能原因包括你正在审核自己创建的 PR、权限不足或 GitHub 界面状态不同。
-
-**PR 作者不能批准自己的 PR。**
-
-请使用另一位协作者的 GitHub 账号审核。
-
-### Q7：可以直接在 main 修改代码吗？
-
-Git 本身允许在没有限制的分支上提交修改，但本项目约定：
-
-**正常开发不直接向 main 提交代码，统一通过 PR 合并。**
-
-这样更容易追踪代码来源、检查修改、发现问题和回退错误提交。
+- `#XQSAVE1`：版本表头。
+- `Name<用户名>`：归属校验，保证用户只能读自己的存档。
+- `TURN R|B`：当前回合。
+- `ROW` 共 10 行 × 9 列：`R`/`B` + 棋子名，空位为 `--`。
+- `HISTORY n` 后跟 n 条走棋记录，每条 7 字段：`fromRow,fromCol,toRow,toCol,走子方(1红0黑),棋子名,被吃子名(--表示未吃)`。
 
 ---
 
-## 12. 项目协作约定
+## 7. 项目文件清单
 
-为保证两人开发效率，约定如下：
+```text
+src/main/java/edu/sustech/xiangqi/
+├── Main.java                            # 入口 + 窗口串联
+├── model/
+│   ├── Board.java                       # 棋盘/走子/悔棋/状态机
+│   ├── Piece.java                       # 棋子抽象类
+│   ├── PieceFactory.java                # 按名创建棋子（读档/悔棋共用）
+│   ├── MoveValidator.java               # 走法预检
+│   ├── MoveRecord.java                  # 走棋历史记录
+│   ├── MoveResult.java                  # 走子结果枚举
+│   ├── CheckDetector.java               # 将军/照面判定
+│   ├── CheckmateDetector.java           # 绝杀/困毙判定
+│   └── Pieces/
+│       ├── GeneralPiece.java            # 将/帅
+│       ├── AdvisorPiece.java            # 仕/士
+│       ├── ElephantPiece.java           # 相/象
+│       ├── HorsePiece.java              # 马
+│       ├── ChariotPiece.java            # 车
+│       ├── CannonPiece.java             # 炮
+│       └── SoldierPiece.java            # 兵/卒
+├── controller/
+│   ├── ChessController.java             # 鼠标/按钮控制核心
+│   ├── SelectionState.java              # 选中状态
+│   ├── StatusText.java                  # 状态栏/上一步文案
+│   └── GamePersistenceUI.java           # 存读档界面交互
+├── view/
+│   ├── LoginFrame.java                  # 登录窗口
+│   ├── RegisterDialog.java              # 注册对话框
+│   ├── StartFrame.java                  # 主菜单
+│   ├── ChessFrame.java                  # 对局窗口（自绘按钮）
+│   └── BoardPanel.java                  # 棋盘/棋子绘制
+├── user/UserStore.java                  # 用户注册/登录/SHA-256 持久化
+├── save/GameStore.java                  # 对局存档/读档/校验
+└── timer/GameTimer.java                 # 双方限时/步时/超时判负
+```
 
-- 开始新任务之前，先同步最新的 `main`。
-- 不同功能尽量使用不同分支。
-- 不要在同一个工作目录中反复切换分支时遗漏未提交修改。
-- PR 尽量只解决一个明确的问题。
-- 不提交编译产物、临时文件、密码或私人配置。
-- PR 创建后，邀请另一位开发者 Review。
-- Reviewer 不只是点击 Approve，还应该检查逻辑、编译和关键功能。
-- 修改完成后及时同步主分支。
+---
 
-**最终目标：每一项功能都能明确知道是谁开发、修改了什么、由谁审核、何时合并。**
-
-## 参考资料
-
-- [Git 官方网站](https://git-scm.com/)
-- [GitHub：Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository)
-- [GitHub：Creating a pull request](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request)
-- [GitHub：Reviewing proposed changes](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-proposed-changes-in-a-pull-request)
-
-    
+> **项目说明**：本项目在 Demo 基础上独立实现了图形界面、完整规则引擎与多项高级功能；所有源码注释均为中文，逻辑按 Model/View/Controller 分层组织，便于阅读与二次开发。

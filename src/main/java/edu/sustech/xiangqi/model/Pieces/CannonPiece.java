@@ -3,8 +3,7 @@ package edu.sustech.xiangqi.model.Pieces;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
 
-// 红炮
-
+// 炮：不吃子时沿直线走，吃子时必须隔一个棋子（炮架）
 public class CannonPiece extends Piece {
     public CannonPiece(boolean isRed) {
         super("炮", isRed);
@@ -12,43 +11,34 @@ public class CannonPiece extends Piece {
 
     @Override
     public boolean canMove(Board board, int fromRow, int fromCol, int toRow, int toCol) {
+        // 必须沿同一条横线或竖线移动
         if (fromRow != toRow && fromCol != toCol) {
             return false;
         }
+
+        // 统计路径上（不含起终点）的棋子数量
+        int piecesBetween = 0;
         if (fromRow == toRow) {
-            //判断是往前还是往后
             int step = (toCol - fromCol) > 0 ? 1 : -1;
-            int num = 0;
             for (int col = fromCol + step; col != toCol; col += step) {
-                //一一判断该行上是否有棋子阻挡
                 if (board.getPieceAt(fromRow, col) != null) {
-                    num++;
+                    piecesBetween++;
                 }
             }
-            if (board.getPieceAt(toRow, toCol) != null && num != 1) {
-                return false;
-            }
-            if (board.getPieceAt(toRow, toCol) == null && num != 0){
-                return false;
-            }
-            
         } else {
-            //判断是往前还是往后
-            int step = (toRow - fromRow) > 0 ? 1 : - 1;
-            int num = 0;
+            int step = (toRow - fromRow) > 0 ? 1 : -1;
             for (int row = fromRow + step; row != toRow; row += step) {
-                //一一判断该列上是否有棋子阻挡
                 if (board.getPieceAt(row, fromCol) != null) {
-                    num++;
+                    piecesBetween++;
                 }
             }
-            if (board.getPieceAt(toRow, toCol) != null && num != 1) {
-                return false;
-            }
-            if (board.getPieceAt(toRow, toCol) == null && num != 0){
-                return false;
-            }
-        }   
-        return true;
+        }
+
+        // 吃子时必须恰好一个炮架；不吃子时路径上不能有棋子
+        boolean captures = board.getPieceAt(toRow, toCol) != null;
+        if (captures) {
+            return piecesBetween == 1;
+        }
+        return piecesBetween == 0;
     }
 }

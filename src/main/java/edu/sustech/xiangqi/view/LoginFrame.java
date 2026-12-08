@@ -8,9 +8,9 @@ import javax.swing.*;
 // 登录窗口：用户注册、登录和游客模式三种进入方式，成功后通过回调打开游戏
 public final class LoginFrame extends JFrame {
     private static final long serialVersionUID = 1L;
-    //判断游客模式，后续读存档限制
+    // 是否为游客模式（游客无法存读档）
     public static boolean isGuest = false;
-    //保存登录用户名，后续存档文件中记录用户名
+    // 当前登录用户名（存档中记录归属）
     public static String userName = null;
     public LoginFrame(UserStore store, Consumer<String> onSuccess) {
         super("中国象棋 - 登录");
@@ -29,7 +29,7 @@ public final class LoginFrame extends JFrame {
         // 登录：校验用户名密码
         Runnable loginAction = () -> {
             String username = usernameField.getText().trim();
-            userName = username; // 保存登录用户名，后续存档文件中记录用户名
+            userName = username; // 记录当前登录用户名，供存档归属使用
             String password = new String(passwordField.getPassword());
             if (username.isEmpty() || password.isEmpty()) {
                 messageLabel.setText("用户名和密码不能为空");

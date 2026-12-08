@@ -1,8 +1,8 @@
 package edu.sustech.xiangqi.model;
 
 public class MoveRecord {
-    //一条走棋记录
-    
+    // 一条走棋记录：坐标、走子方、棋子名、被吃棋子名
+
     public final int fromRow;
     public final int fromCol;
     public final int toRow;

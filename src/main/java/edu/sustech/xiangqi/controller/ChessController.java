@@ -155,6 +155,7 @@ public class ChessController extends MouseAdapter {
             restartButton.setText("重新开始");
             gameTimer.start();
             updateStatus();
+            updateLastMoveLabel();
             return;
         }
         restartGame();
@@ -300,6 +301,7 @@ public class ChessController extends MouseAdapter {
         try {
             new GameStore().load(board, file);
             clearSelection();
+            updateLastMoveLabel();
             updateCheckEffect(); // 存档中可能存在将军状态
             if (!paused) {
                 updateStatus(); // 暂停期间保持"已暂停"提示

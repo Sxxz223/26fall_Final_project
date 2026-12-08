@@ -26,6 +26,7 @@ public class GameTimer {
     private long moveElapsedMs = 0;
     private boolean redToMove = true;
     private boolean running = false;
+    private boolean paused = false;
     private long lastTickAt = 0;
     private Listener listener;
 
@@ -48,6 +49,7 @@ public class GameTimer {
     public void restart() {
         ticker.stop();
         running = false;
+        paused = false;
         redBankMs = TOTAL_BANK_MS;
         blackBankMs = TOTAL_BANK_MS;
         moveElapsedMs = 0;
@@ -86,6 +88,27 @@ public class GameTimer {
         ticker.stop();
     }
 
+    //暂停对局：冻结双方计时
+    public void pause() {
+        if (!running || paused) {
+            return;
+        }
+        paused = true;
+        ticker.stop();
+        notifyTick();
+    }
+
+    //继续对局：从暂停处恢复计时
+    public void resume() {
+        if (!running || !paused) {
+            return;
+        }
+        paused = false;
+        lastTickAt = System.currentTimeMillis();
+        ticker.start();
+        notifyTick();
+    }
+
     private void tick() {
         if (!running) {
             return;
@@ -98,7 +121,7 @@ public class GameTimer {
 
     //推进时间并判定超时（包内可见，供测试精确驱动）
     void advance(long deltaMs) {
-        if (deltaMs <= 0) {
+        if (deltaMs <= 0 || paused) {
             return;
         }
         if (redToMove) {
@@ -117,33 +140,19 @@ public class GameTimer {
         }
     }
 
-    public boolean isRunning() {
-        return running;
-    }
-
-    public boolean isRedToMove() {
-        return redToMove;
-    }
-
-    public long getRedBankMs() {
-        return redBankMs;
-    }
-
-    public long getBlackBankMs() {
-        return blackBankMs;
-    }
-
     //当前走子方是否进入读秒（总时间 ≤ 30 秒）
     public boolean isCountdown() {
         return activeBankMs() <= COUNTDOWN_MS;
     }
 
-    //计时标签显示文本：▶ 标记正在计时的一方，读秒时附加提示
+    //计时标签显示文本：▶ 标记正在计时的一方（未开局时不显示），读秒时附加提示
     public String displayText() {
         String text = String.format("%s 红方 %s    %s 黑方 %s",
-                redToMove ? "▶" : "　", format(redBankMs),
-                !redToMove ? "▶" : "　", format(blackBankMs));
-        if (isCountdown()) {
+                running && redToMove ? "▶" : "　", format(redBankMs),
+                running && !redToMove ? "▶" : "　", format(blackBankMs));
+        if (paused) {
+            text += "（暂停）";
+        } else if (isCountdown()) {
             text += "（读秒）";
         }
         return text;

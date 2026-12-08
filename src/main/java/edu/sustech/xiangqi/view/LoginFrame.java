@@ -2,19 +2,8 @@ package edu.sustech.xiangqi.view;
 
 import edu.sustech.xiangqi.user.UserStore;
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.JTextField;
-import java.awt.Color;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import javax.swing.*;
+import java.awt.*;
 import java.util.function.Consumer;
 
 // 登录窗口：用户注册、登录和游客模式三种进入方式，成功后通过回调打开游戏
@@ -40,14 +29,14 @@ public final class LoginFrame extends JFrame {
             String username = usernameField.getText().trim();
             String password = new String(passwordField.getPassword());
             if (username.isEmpty() || password.isEmpty()) {
-                showMessage(messageLabel, "用户名和密码不能为空");
+                messageLabel.setText("用户名和密码不能为空");
                 return;
             }
             if (store.login(username, password)) {
                 dispose();
                 onSuccess.accept(username);
             } else {
-                showMessage(messageLabel, "用户名或密码错误");
+                messageLabel.setText("用户名或密码错误");
             }
         };
         loginButton.addActionListener(e -> loginAction.run());
@@ -101,9 +90,5 @@ public final class LoginFrame extends JFrame {
         setSize(420, 280);
         setLocationRelativeTo(null);
         setResizable(false);
-    }
-
-    private void showMessage(JLabel messageLabel, String text) {
-        messageLabel.setText(text);
     }
 }

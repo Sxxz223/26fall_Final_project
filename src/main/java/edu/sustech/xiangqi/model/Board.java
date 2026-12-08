@@ -1,12 +1,6 @@
 package edu.sustech.xiangqi.model;
 
-import edu.sustech.xiangqi.model.Pieces.AdvisorPiece;
-import edu.sustech.xiangqi.model.Pieces.CannonPiece;
-import edu.sustech.xiangqi.model.Pieces.ChariotPiece;
-import edu.sustech.xiangqi.model.Pieces.ElephantPiece;
-import edu.sustech.xiangqi.model.Pieces.GeneralPiece;
-import edu.sustech.xiangqi.model.Pieces.HorsePiece;
-import edu.sustech.xiangqi.model.Pieces.SoldierPiece;
+import edu.sustech.xiangqi.model.Pieces.*;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -26,13 +20,21 @@ public class Board {
     }
     private GameState gameState = GameState.PLAYING;
 
+    //对局结束原因（"绝杀"/"困毙"/"吃掉对方将帅"），进行中为 null
+    private String endReason = null;
+
     public GameState getGameState() {
         return gameState;
+    }
+
+    public String getEndReason() {
+        return endReason;
     }
 
     //重置对局状态为进行中（读档恢复时使用）
     public void resetGameState() {
         gameState = GameState.PLAYING;
+        endReason = null;
     }
 
     // 定义棋盘大小
@@ -117,6 +119,7 @@ public class Board {
         history.clear();
         undoStack.clear();
         gameState = GameState.PLAYING;
+        endReason = null;
     }
 
     //当前是否轮到红方行动
@@ -179,6 +182,7 @@ public class Board {
             history.add(new MoveRecord(fromRow, fromCol, toRow, toCol,
                     piece.isRed(), piece.getName(), target.getName()));
             gameState = piece.isRed() ? GameState.RED_WIN : GameState.BLACK_WIN;
+            endReason = "吃掉对方将帅";
             return MoveResult.SUCCESS;
         }
 
@@ -203,7 +207,54 @@ public class Board {
         // 仅在成功移动后切换回合
         turn = !turn;
 
+        // 绝杀/困毙判断：新行动方无任何合法走法即告负
+        if (!hasAnyLegalMove()) {
+            gameState = turn ? GameState.BLACK_WIN : GameState.RED_WIN;
+            endReason = isInCheck(turn) ? "绝杀" : "困毙";
+        }
+
         return MoveResult.SUCCESS;
+    }
+
+    //当前行动方是否还存在至少一个合法走法（用于绝杀/困毙判断）
+    public boolean hasAnyLegalMove() {
+        for (int fromRow = 0; fromRow < ROWS; fromRow++) {
+            for (int fromCol = 0; fromCol < COLS; fromCol++) {
+                Piece piece = pieces[fromRow][fromCol];
+                if (piece == null || piece.isRed() != turn) {
+                    continue;
+                }
+                for (int toRow = 0; toRow < ROWS; toRow++) {
+                    for (int toCol = 0; toCol < COLS; toCol++) {
+                        if (isMoveSafe(fromRow, fromCol, toRow, toCol, piece)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    //走法测试（无副作用）：验证规则与走后己方将帅安全
+    private boolean isMoveSafe(int fromRow, int fromCol, int toRow, int toCol, Piece piece) {
+        if (fromRow == toRow && fromCol == toCol) {
+            return false;
+        }
+        Piece target = pieces[toRow][toCol];
+        if (target != null && target.isRed() == piece.isRed()) {
+            return false;
+        }
+        if (!piece.canMove(this, fromRow, fromCol, toRow, toCol)) {
+            return false;
+        }
+        Piece captured = pieces[toRow][toCol];
+        pieces[fromRow][fromCol] = null;
+        pieces[toRow][toCol] = piece;
+        boolean safe = !isInCheck(piece.isRed());
+        pieces[fromRow][fromCol] = piece;
+        pieces[toRow][toCol] = captured;
+        return safe;
     }
 
     //悔棋：撤销最后一手，恢复被吃棋子并回到走子方回合
@@ -217,6 +268,7 @@ public class Board {
         history.remove(history.size() - 1);
         turn = entry.moved.isRed();
         gameState = GameState.PLAYING;
+        endReason = null;
         return true;
     }
 

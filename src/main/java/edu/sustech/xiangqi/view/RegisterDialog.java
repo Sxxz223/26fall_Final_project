@@ -2,20 +2,8 @@ package edu.sustech.xiangqi.view;
 
 import edu.sustech.xiangqi.user.UserStore;
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JDialog;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.JTextField;
-import java.awt.Color;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import javax.swing.*;
+import java.awt.*;
 import java.util.function.Consumer;
 
 // 注册窗口：从登录窗口弹出，填写用户名和密码（需二次确认）创建新用户
@@ -42,18 +30,18 @@ public final class RegisterDialog extends JDialog {
             String password = new String(passwordField.getPassword());
             String confirm = new String(confirmField.getPassword());
             if (username.isEmpty() || password.isEmpty()) {
-                showMessage(messageLabel, "用户名和密码不能为空");
+                messageLabel.setText("用户名和密码不能为空");
                 return;
             }
             if (!password.equals(confirm)) {
-                showMessage(messageLabel, "两次输入的密码不一致");
+                messageLabel.setText("两次输入的密码不一致");
                 return;
             }
             if (store.register(username, password)) {
                 dispose();
                 onSuccess.accept(username);
             } else {
-                showMessage(messageLabel, "该用户名已被注册，请换一个");
+                messageLabel.setText("该用户名已被注册，请换一个");
             }
         });
 
@@ -98,9 +86,5 @@ public final class RegisterDialog extends JDialog {
         setSize(420, 360);
         setLocationRelativeTo(owner);
         setResizable(false);
-    }
-
-    private void showMessage(JLabel messageLabel, String text) {
-        messageLabel.setText(text);
     }
 }

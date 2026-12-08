@@ -2,17 +2,8 @@ package edu.sustech.xiangqi.view;
 
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Point;
-import java.awt.RenderingHints;
-import javax.swing.JPanel;
-import javax.swing.Timer;
+import java.awt.*;
+import javax.swing.*;
 
 // 绘制棋盘、棋子和选中效果
 public final class BoardPanel extends JPanel {
@@ -139,12 +130,8 @@ public final class BoardPanel extends JPanel {
                     g.drawOval(x - radius, y - radius, radius * 2, radius * 2);
                 }
 
-                g.setColor(new Color(255, 248, 228));
-                g.fillOval(x - PIECE_RADIUS, y - PIECE_RADIUS, PIECE_RADIUS * 2, PIECE_RADIUS * 2);
-                g.setColor(new Color(120, 79, 45));
-                g.setStroke(new BasicStroke(2));
-                g.drawOval(x - PIECE_RADIUS, y - PIECE_RADIUS, PIECE_RADIUS * 2, PIECE_RADIUS * 2);
-                g.setColor(piece.isRed() ? new Color(177, 43, 39) : new Color(43, 43, 43));
+                drawModernPiece(g, x, y, piece.isRed());
+                g.setColor(piece.isRed() ? new Color(0xFFE9D2) : new Color(0xE4EAEF));
                 g.setFont(new Font(Font.SERIF, Font.BOLD, 28));
                 drawCenteredText(g, piece.getName(), x, y);
 
@@ -157,6 +144,41 @@ public final class BoardPanel extends JPanel {
                 }
             }
         }
+    }
+
+    //现代奢品风棋子：柔和落影 + 哑光对角渐变 + 顶部柔光 + 金属细环
+    //红方胭脂红配香槟金环，黑方曜石黑配钛银环
+    private void drawModernPiece(Graphics2D g, int x, int y, boolean red) {
+        int r = PIECE_RADIUS;
+
+        //柔和落影：大而淡，贴合棋盘
+        g.setColor(new Color(50, 35, 20, 55));
+        g.fillOval(x - r + 2, y - r + 5, r * 2 - 4, r * 2 - 4);
+
+        //主体：对角线性渐变哑光面
+        GradientPaint body = new GradientPaint(
+                x - r, y - r,
+                red ? new Color(0xD4535E) : new Color(0x3A3F46),
+                x + r * 0.6f, y + r,
+                red ? new Color(0x8E2620) : new Color(0x14171B));
+        g.setPaint(body);
+        g.fillOval(x - r, y - r, r * 2, r * 2);
+
+        //顶部柔光：上缘向下淡出，营造哑光材质的轻盈感
+        g.setPaint(new GradientPaint(0, y - r, new Color(255, 255, 255, 55),
+                0, y, new Color(255, 255, 255, 0)));
+        g.fillOval(x - r + 2, y - r + 2, r * 2 - 4, r * 2 - 4);
+        g.setPaint(null);
+
+        //金属细环：红方香槟金 / 黑方钛银
+        g.setColor(red ? new Color(0xE6C88A) : new Color(0xAEB9C4));
+        g.setStroke(new BasicStroke(2.2f));
+        g.drawOval(x - r + 3, y - r + 3, r * 2 - 6, r * 2 - 6);
+
+        //外轮廓深色收边
+        g.setColor(red ? new Color(0x6E1B16) : new Color(0x0A0C0E));
+        g.setStroke(new BasicStroke(1.6f));
+        g.drawOval(x - r, y - r, r * 2, r * 2);
     }
 
     private void drawGridLine(Graphics2D g, int fromRow, int fromCol, int toRow, int toCol) {

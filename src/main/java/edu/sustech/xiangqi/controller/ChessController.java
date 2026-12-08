@@ -23,6 +23,8 @@ public class ChessController extends MouseAdapter {
     private final JButton pauseButton;
     private final JButton restartButton;
     private final JButton giveupButton;
+    private final JButton drawButton;
+
     private final GameTimer gameTimer = new GameTimer();
 
     // 对局因超时结束后锁定棋盘；暂停期间同样不响应走子与悔棋；
@@ -37,7 +39,7 @@ public class ChessController extends MouseAdapter {
 
     public ChessController(Board board, BoardPanel boardPanel,
                            JLabel statusLabel, JLabel timerLabel,
-                           JButton pauseButton, JButton restartButton, JButton giveupButton) {
+                           JButton pauseButton, JButton restartButton, JButton giveupButton, JButton drawButton) {
         this.board = board;
         this.boardPanel = boardPanel;
         this.statusLabel = statusLabel;
@@ -45,6 +47,7 @@ public class ChessController extends MouseAdapter {
         this.pauseButton = pauseButton;
         this.restartButton = restartButton;
         this.giveupButton = giveupButton;
+        this.drawButton = drawButton;
         restartButton.setText("开始对局"); // 进入界面先等待玩家点击开始
         gameTimer.setListener(new GameTimer.Listener() {
             @Override
@@ -215,6 +218,23 @@ public class ChessController extends MouseAdapter {
         JOptionPane.showMessageDialog(boardPanel,
                 "对方认输，" + winner + "获胜！", "对局结束", JOptionPane.INFORMATION_MESSAGE);
     }
+    //和棋邀请
+    public void offerDraw() {
+        if (!started || gameEnded || paused) {
+            return;
+        }
+        int response = JOptionPane.showConfirmDialog(boardPanel,
+                "对方请求和棋，是否同意？", "和棋请求", JOptionPane.YES_NO_OPTION);
+        if (response == JOptionPane.YES_OPTION) {
+            gameEnded = true;
+            clearSelection();
+            boardPanel.clearCheck();
+            statusLabel.setText("对局结束：双方和棋");
+            JOptionPane.showMessageDialog(boardPanel,
+                    "双方同意和棋，游戏结束！", "对局结束", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+    
     //保存对局：选择文件写入棋盘、回合与走棋历史，失败时弹窗提示
     public void saveGame() {
         // 游客模式无法保存对局

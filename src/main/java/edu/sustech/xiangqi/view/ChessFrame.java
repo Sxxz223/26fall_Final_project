@@ -17,6 +17,7 @@ public final class ChessFrame extends JFrame {
     private final JButton loadButton;
     private final JButton undoButton;
     private final JButton giveupButton;
+    private final JButton drawButton;
 
     public ChessFrame(Board board, String username) {
         // username 为 null 表示游客模式
@@ -46,7 +47,8 @@ public final class ChessFrame extends JFrame {
         pauseButton = styledButton("暂停", false);
         restartButton = styledButton("开始对局", true);
         giveupButton = styledButton("认输", false);
-
+        drawButton = styledButton("求和", false);
+        
         JPanel statusBar = new JPanel(new BorderLayout());
         statusBar.setBackground(new Color(239, 218, 179));
         statusBar.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
@@ -63,6 +65,7 @@ public final class ChessFrame extends JFrame {
         middleButtons.add(undoButton);
         middleButtons.add(loadButton);
         middleButtons.add(giveupButton);
+        middleButtons.add(drawButton);
         statusBar.add(middleButtons, BorderLayout.CENTER);
         statusBar.add(restartButton, BorderLayout.EAST);
 
@@ -76,8 +79,8 @@ public final class ChessFrame extends JFrame {
         container.add(center);
 
         setContentPane(container);
-        setSize(1000, 1000);
-        setMinimumSize(new Dimension(750, 850));//限制窗口最小尺寸
+        setSize(1500, 1500);
+        setMinimumSize(new Dimension(1000, 1000));//限制窗口最小尺寸
         setLocationRelativeTo(null);
         //允许调整窗口大小
         setResizable(true);
@@ -114,9 +117,13 @@ public final class ChessFrame extends JFrame {
     public JButton getUndoButton() {
         return undoButton;
     }
-    
+
     public JButton getGiveupButton() {
         return giveupButton;
+    }
+
+    public JButton getDrawButton() {
+        return drawButton;
     }
 
     //奢品风按键工厂：普通键深底金字，主键（重新开始）金底深字

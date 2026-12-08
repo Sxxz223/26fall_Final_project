@@ -39,7 +39,7 @@ public class Main {
         ChessFrame frame = new ChessFrame(board, username);
         ChessController controller = new ChessController(board, frame.getBoardPanel(),
                 frame.getStatusLabel(), frame.getTimerLabel(), frame.getPauseButton(),
-                frame.getRestartButton());
+                frame.getRestartButton(), frame.getGiveupButton());
 
         frame.getBoardPanel().addMouseListener(controller);
         frame.getRestartButton().addActionListener(e -> controller.startOrRestartGame());
@@ -47,6 +47,7 @@ public class Main {
         frame.getSaveButton().addActionListener(e -> controller.saveGame());
         frame.getLoadButton().addActionListener(e -> controller.loadGame());
         frame.getUndoButton().addActionListener(e -> controller.undoMove());
+        frame.getGiveupButton().addActionListener(e -> controller.giveUp());
         frame.setVisible(true);
     }
 }

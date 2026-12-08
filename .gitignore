@@ -9,3 +9,9 @@ users.txt
 # IDE
 .idea/
 *.iml
+
+# 审查报告（本地生成，不入库）
+bug-report.md
+
+# macOS
+.DS_Store

@@ -2,7 +2,7 @@ package edu.sustech.xiangqi.save;
 
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
-
+import edu.sustech.xiangqi.view.LoginFrame;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -27,8 +27,9 @@ public class GameStore {
         try (Writer writer = new OutputStreamWriter(
                 new FileOutputStream(file), StandardCharsets.UTF_8)) {
             writer.write(HEADER + "\n");
+            writer.write("Name" + LoginFrame.userName + "\n");
             writer.write("TURN " + (board.isRedTurn() ? "R" : "B") + "\n");
-
+            
             for (int row = 0; row < Board.ROWS; row++) {
                 StringBuilder line = new StringBuilder("ROW");
                 for (int col = 0; col < Board.COLS; col++) {
@@ -63,7 +64,11 @@ public class GameStore {
             if (!HEADER.equals(reader.readLine())) {
                 throw new SaveFormatException("不是有效的象棋存档文件");
             }
-
+            //用户名校验
+            String nameLine = requireLine(reader).trim();
+            if (!nameLine.equals("Name" + LoginFrame.userName )) {
+                throw new SaveFormatException("用户名不一致");
+            }
             // 回合校验
             String[] turnTokens = requireLine(reader).trim().split("\\s+");
             if (turnTokens.length != 2 || !turnTokens[0].equals("TURN")

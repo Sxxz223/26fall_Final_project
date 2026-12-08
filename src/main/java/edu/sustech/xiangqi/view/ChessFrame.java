@@ -16,6 +16,7 @@ public final class ChessFrame extends JFrame {
     private final JButton saveButton;
     private final JButton loadButton;
     private final JButton undoButton;
+    private final JButton giveupButton;
 
     public ChessFrame(Board board, String username) {
         // username 为 null 表示游客模式
@@ -44,6 +45,7 @@ public final class ChessFrame extends JFrame {
         undoButton = styledButton("悔棋", false);
         pauseButton = styledButton("暂停", false);
         restartButton = styledButton("开始对局", true);
+        giveupButton = styledButton("认输", false);
 
         JPanel statusBar = new JPanel(new BorderLayout());
         statusBar.setBackground(new Color(239, 218, 179));
@@ -60,6 +62,7 @@ public final class ChessFrame extends JFrame {
         middleButtons.add(pauseButton);
         middleButtons.add(undoButton);
         middleButtons.add(loadButton);
+        middleButtons.add(giveupButton);
         statusBar.add(middleButtons, BorderLayout.CENTER);
         statusBar.add(restartButton, BorderLayout.EAST);
 
@@ -110,6 +113,10 @@ public final class ChessFrame extends JFrame {
 
     public JButton getUndoButton() {
         return undoButton;
+    }
+    
+    public JButton getGiveupButton() {
+        return giveupButton;
     }
 
     //奢品风按键工厂：普通键深底金字，主键（重新开始）金底深字

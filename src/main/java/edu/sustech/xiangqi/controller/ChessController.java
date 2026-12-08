@@ -5,14 +5,14 @@ import edu.sustech.xiangqi.model.Piece;
 import edu.sustech.xiangqi.save.GameStore;
 import edu.sustech.xiangqi.timer.GameTimer;
 import edu.sustech.xiangqi.view.BoardPanel;
-
-import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
+import edu.sustech.xiangqi.view.LoginFrame;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
+import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 // 处理点击和选中状态，并驱动对局计时
 public class ChessController extends MouseAdapter {
@@ -22,6 +22,7 @@ public class ChessController extends MouseAdapter {
     private final JLabel timerLabel;
     private final JButton pauseButton;
     private final JButton restartButton;
+    private final JButton giveupButton;
     private final GameTimer gameTimer = new GameTimer();
 
     // 对局因超时结束后锁定棋盘；暂停期间同样不响应走子与悔棋；
@@ -36,13 +37,14 @@ public class ChessController extends MouseAdapter {
 
     public ChessController(Board board, BoardPanel boardPanel,
                            JLabel statusLabel, JLabel timerLabel,
-                           JButton pauseButton, JButton restartButton) {
+                           JButton pauseButton, JButton restartButton, JButton giveupButton) {
         this.board = board;
         this.boardPanel = boardPanel;
         this.statusLabel = statusLabel;
         this.timerLabel = timerLabel;
         this.pauseButton = pauseButton;
         this.restartButton = restartButton;
+        this.giveupButton = giveupButton;
         restartButton.setText("开始对局"); // 进入界面先等待玩家点击开始
         gameTimer.setListener(new GameTimer.Listener() {
             @Override
@@ -199,9 +201,28 @@ public class ChessController extends MouseAdapter {
         timerLabel.setText(gameTimer.displayText());
         timerLabel.setForeground(gameTimer.isCountdown() ? new Color(211, 47, 47) : Color.BLACK);
     }
-
+    
+    //认输：锁定棋盘并弹窗提示对方获胜
+    public void giveUp() {
+        if (!started || gameEnded || paused) {
+            return;
+        }
+        gameEnded = true;
+        clearSelection();
+        boardPanel.clearCheck();
+        String winner = board.isRedTurn() ? "黑方" : "红方";
+        statusLabel.setText("对局结束：" + winner + "获胜（对方认输）");
+        JOptionPane.showMessageDialog(boardPanel,
+                "对方认输，" + winner + "获胜！", "对局结束", JOptionPane.INFORMATION_MESSAGE);
+    }
     //保存对局：选择文件写入棋盘、回合与走棋历史，失败时弹窗提示
     public void saveGame() {
+        // 游客模式无法保存对局
+        if (LoginFrame.isGuest == true) {
+            JOptionPane.showMessageDialog(boardPanel,
+                    "游客模式无法保存对局，请注册或登录后再尝试", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        } 
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("保存对局");
         chooser.setFileFilter(new FileNameExtensionFilter("象棋存档 (*.txt)", "txt"));
@@ -223,6 +244,12 @@ public class ChessController extends MouseAdapter {
 
     //读取对局：校验通过后恢复棋盘、回合与历史；损坏存档弹窗提示且不影响当前局面
     public void loadGame() {
+        //更新：游客模式下无法读取对局，弹窗提示
+        if (LoginFrame.isGuest == true) {
+            JOptionPane.showMessageDialog(boardPanel,
+                    "游客模式无法读取对局，请注册或登录后再尝试", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("读取对局");
         chooser.setFileFilter(new FileNameExtensionFilter("象棋存档 (*.txt)", "txt"));

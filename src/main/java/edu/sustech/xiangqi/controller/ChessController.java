@@ -1,7 +1,6 @@
 package edu.sustech.xiangqi.controller;
 
-import edu.sustech.xiangqi.model.Board;
-import edu.sustech.xiangqi.model.Piece;
+import edu.sustech.xiangqi.model.*;
 import edu.sustech.xiangqi.save.GameStore;
 import edu.sustech.xiangqi.timer.GameTimer;
 import edu.sustech.xiangqi.view.BoardPanel;
@@ -83,7 +82,7 @@ public class ChessController extends MouseAdapter {
         if (board.getHistory().isEmpty()) {
             lastMoveLabel.setText("上一步：无");
         } else {
-            Board.MoveRecord lastMove = board.getHistory().get(board.getHistory().size() - 1);
+            MoveRecord lastMove = board.getHistory().get(board.getHistory().size() - 1);
             String moveText = String.format("上一步：%s %c%d -> %c%d",
                     lastMove.pieceName,
                     'A' + lastMove.fromCol, Board.ROWS - lastMove.fromRow,
@@ -123,8 +122,8 @@ public class ChessController extends MouseAdapter {
         }
 
         // 移动失败时保留选择，用户可以继续选择其他落点
-        Board.MoveResult result = board.tryMove(selectedRow, selectedCol, row, col);
-        if (result == Board.MoveResult.SUCCESS) {
+        MoveResult result = board.tryMove(selectedRow, selectedCol, row, col);
+        if (result == MoveResult.SUCCESS) {
             clearSelection();
             updateStatus();
             updateLastMoveLabel();
@@ -141,7 +140,7 @@ public class ChessController extends MouseAdapter {
                 JOptionPane.showMessageDialog(boardPanel,
                         message, "对局结束", JOptionPane.INFORMATION_MESSAGE);
             }
-        } else if (result == Board.MoveResult.SELF_CHECK) {
+        } else if (result == MoveResult.SELF_CHECK) {
             // 被将军时行走未能解除威胁，提示正在将军
             JOptionPane.showMessageDialog(boardPanel,
                     "你正在被将军，必须先解除将军！", "提示", JOptionPane.WARNING_MESSAGE);

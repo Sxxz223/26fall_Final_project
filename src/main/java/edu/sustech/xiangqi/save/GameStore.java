@@ -1,7 +1,6 @@
 package edu.sustech.xiangqi.save;
 
-import edu.sustech.xiangqi.model.Board;
-import edu.sustech.xiangqi.model.Piece;
+import edu.sustech.xiangqi.model.*;
 import edu.sustech.xiangqi.view.LoginFrame;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -45,7 +44,7 @@ public class GameStore {
             }
 
             writer.write("HISTORY " + board.getHistory().size() + "\n");
-            for (Board.MoveRecord record : board.getHistory()) {
+            for (MoveRecord record : board.getHistory()) {
                 writer.write(record.fromRow + "," + record.fromCol + ","
                         + record.toRow + "," + record.toCol + ","
                         + (record.red ? "1" : "0") + ","
@@ -132,7 +131,7 @@ public class GameStore {
             if (historySize < 0) {
                 throw new SaveFormatException("走棋历史条数损坏");
             }
-            List<Board.MoveRecord> records = new ArrayList<>();
+            List<MoveRecord> records = new ArrayList<>();
             for (int i = 0; i < historySize; i++) {
                 String[] fields = requireLine(reader).trim().split(",");
                 if (fields.length != 7) {
@@ -159,7 +158,7 @@ public class GameStore {
                     }
                     capturedName = fields[6];
                 }
-                records.add(new Board.MoveRecord(
+                records.add(new MoveRecord(
                         fromRow, fromCol, toRow, toCol, red, fields[5], capturedName));
             }
 
@@ -210,6 +209,6 @@ public class GameStore {
     }
 
     private Piece createPiece(boolean red, String name) {
-        return Board.createPieceByName(red, name); // 映射统一放在模型层
+        return PieceFactory.createByName(red, name); // 映射统一放在模型层
     }
 }

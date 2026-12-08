@@ -11,6 +11,7 @@ public final class ChessFrame extends JFrame {
     private final BoardPanel boardPanel;
     private final JLabel statusLabel;
     private final JLabel timerLabel;
+    private final JLabel lastMoveLabel;
     private final JButton restartButton;
     private final JButton pauseButton;
     private final JButton saveButton;
@@ -57,6 +58,7 @@ public final class ChessFrame extends JFrame {
         leftPanel.setOpaque(false);
         leftPanel.add(statusLabel);
         leftPanel.add(timerLabel);
+        leftPanel.add(lastMoveLabel = new JLabel("上一步：-"));
         statusBar.add(leftPanel, BorderLayout.WEST);
         JPanel middleButtons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
         middleButtons.setOpaque(false);
@@ -124,6 +126,10 @@ public final class ChessFrame extends JFrame {
 
     public JButton getDrawButton() {
         return drawButton;
+    }
+    
+    public JLabel getLastMoveLabel() {
+        return lastMoveLabel;
     }
 
     //奢品风按键工厂：普通键深底金字，主键（重新开始）金底深字

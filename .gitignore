@@ -12,6 +12,9 @@ users.txt
 
 # 审查报告（本地生成，不入库）
 bug-report.md
+last-move-feature-guide.md
+XiangQi.pdf
+Project_Evaluation_Sheet_中文.pdf
 
 # macOS
 .DS_Store

@@ -24,7 +24,7 @@ public class ChessController extends MouseAdapter {
     private final JButton restartButton;
     private final JButton giveupButton;
     private final JButton drawButton;
-
+    private final JLabel lastMoveLabel;
     private final GameTimer gameTimer = new GameTimer();
 
     // 对局因超时结束后锁定棋盘；暂停期间同样不响应走子与悔棋；
@@ -38,12 +38,13 @@ public class ChessController extends MouseAdapter {
     private int selectedCol = -1;
 
     public ChessController(Board board, BoardPanel boardPanel,
-                           JLabel statusLabel, JLabel timerLabel,
+                           JLabel statusLabel, JLabel timerLabel, JLabel lastMoveLabel,
                            JButton pauseButton, JButton restartButton, JButton giveupButton, JButton drawButton) {
         this.board = board;
         this.boardPanel = boardPanel;
         this.statusLabel = statusLabel;
         this.timerLabel = timerLabel;
+        this.lastMoveLabel = lastMoveLabel;
         this.pauseButton = pauseButton;
         this.restartButton = restartButton;
         this.giveupButton = giveupButton;
@@ -61,6 +62,7 @@ public class ChessController extends MouseAdapter {
             }
         });
         updateStatus();
+        updateLastMoveLabel();
         refreshTimerLabel();
         statusLabel.setText("点击「开始对局」开始对局");
     }
@@ -74,6 +76,22 @@ public class ChessController extends MouseAdapter {
         Point position = boardPanel.getIntersectionAt(event.getX(), event.getY());
         if (position != null) {
             handleClick(position.y, position.x);
+        }
+    }
+
+    public void updateLastMoveLabel() {
+        if (board.getHistory().isEmpty()) {
+            lastMoveLabel.setText("上一步：无");
+        } else {
+            Board.MoveRecord lastMove = board.getHistory().get(board.getHistory().size() - 1);
+            String moveText = String.format("上一步：%s %c%d -> %c%d",
+                    lastMove.pieceName,
+                    'A' + lastMove.fromCol, Board.ROWS - lastMove.fromRow,
+                    'A' + lastMove.toCol, Board.ROWS - lastMove.toRow);
+            if (lastMove.capturedName != null) {
+                moveText += String.format("（吃掉%s）", lastMove.capturedName);
+            }
+            lastMoveLabel.setText(moveText);
         }
     }
 
@@ -109,6 +127,7 @@ public class ChessController extends MouseAdapter {
         if (result == Board.MoveResult.SUCCESS) {
             clearSelection();
             updateStatus();
+            updateLastMoveLabel();
             updateCheckEffect();
             gameTimer.onMoveCompleted();
 
@@ -183,6 +202,7 @@ public class ChessController extends MouseAdapter {
         }
         clearSelection();
         updateStatus();
+        updateLastMoveLabel();
         updateCheckEffect();
         gameTimer.onMoveUndone();
     }

@@ -192,26 +192,26 @@ flowchart TD
 **启动 → 开局：**
 
 ```text
-Main.main()
+Main.main()                                                       Main.java:12
   └─ SwingUtilities.invokeLater(...)
-       └─ new UserStore("users.txt")                    // 读取已注册用户
-       └─ new LoginFrame(store, Main::openStartScreen)  // 登录/注册/游客
+       └─ new UserStore("users.txt")                             UserStore.java:15   // 读取已注册用户
+       └─ new LoginFrame(store, Main::openStartScreen)           LoginFrame.java:15  // 登录/注册/游客
              └─ 成功后 onSuccess.accept(username)
-                  └─ Main.openStartScreen(username)
-                       └─ new StartFrame(username)       // 主菜单
+                  └─ Main.openStartScreen(username)              Main.java:26
+                       └─ new StartFrame(username)               StartFrame.java:84  // 主菜单
                             └─ 「开始对局」按钮
-                                 └─ Main.openGame(username)
-                                      ├─ new Board()                 // 摆放初始棋子
-                                      ├─ new ChessFrame(board, name) // 构建窗口/棋盘面板
-                                      ├─ new ChessController(...)    // 绑定所有组件
+                                 └─ Main.openGame(username)      Main.java:37
+                                      ├─ new Board()             Board.java:55       // 摆放初始棋子
+                                      ├─ new ChessFrame(...)     ChessFrame.java:108 // 构建窗口/棋盘面板
+                                      ├─ new ChessController(...) ChessController.java:33 // 绑定所有组件
                                       └─ setVisible(true)
 ```
 
 **初始化棋盘：**
 
 ```text
-new Board()
-  └─ Board.initializePieces()
+new Board()                              Board.java:55
+  └─ Board.initializePieces()            Board.java:60
        ├─ pieces[9][0..8] = 红方 车马相仕帅仕相马车
        ├─ pieces[7][1]/[7][7] = 红炮
        ├─ pieces[6][0,2,4,6,8] = 红兵
@@ -240,15 +240,15 @@ row 9    [车]  [马]  [相]  [仕]  [帅]  [仕]  [相]  [马]  [车]     ← �
 
 ```text
 「重新开始」按钮
-  └─ ChessController.startOrRestartGame()
-       ├─ 首次：started=true → 按钮改「重新开始」→ gameTimer.start()
-       └─ 之后：restartGame()
-            ├─ board.reset()               // 清空 + 重新摆棋 + 清历史/悔棋栈
-            ├─ clearSelection()            // 取消选中
-            ├─ boardPanel.clearCheck()     // 停止将军闪烁
+  └─ ChessController.startOrRestartGame()   ChessController.java:129
+       ├─ 首次：started=true → 按钮改「重新开始」→ gameTimer.start()   GameTimer.java:38
+       └─ 之后：restartGame()               ChessController.java:142
+            ├─ board.reset()                Board.java:103       // 清空 + 重新摆棋 + 清历史/悔棋栈
+            ├─ clearSelection()             ChessController.java:274 // 取消选中
+            ├─ boardPanel.clearCheck()      BoardPanel.java:79   // 停止将军闪烁
             ├─ gameEnded=false; paused=false
-            ├─ gameTimer.restart()         // 双方时间复位、红方重新计时
-            └─ updateStatus()              // 显示「当前玩家：红方」
+            ├─ gameTimer.restart()          GameTimer.java:49    // 双方时间复位、红方重新计时
+            └─ updateStatus()               ChessController.java:253 // 显示「当前玩家：红方」
 ```
 
 ---
@@ -273,26 +273,26 @@ sequenceDiagram
     participant F as users.txt
 
     U->>LF: 输入用户名/密码点「注册」
-    LF->>RD: new RegisterDialog(store, onSuccess)
+    LF->>RD: new RegisterDialog(store, onSuccess)  (RegisterDialog.java:12)
     U->>RD: 填用户名 + 两次密码
-    RD->>US: register(username, password)
-    US->>US: containsKey 查重 + hash(SHA-256)
-    US->>F: save() 写 "用户名:密码摘要"
+    RD->>US: register(username, password)  (UserStore.java:57)
+    US->>US: containsKey 查重 + hash(SHA-256)  (UserStore.java:79)
+    US->>F: save() 写 "用户名:密码摘要"  (UserStore.java:42)
     RD-->>LF: onSuccess.accept(username)
-    LF-->>Main: onSuccess 回调打开主菜单
+    LF-->>Main: onSuccess 回调打开主菜单  (Main.java:26)
 
     U->>LF: 下次启动输入账号点「登录」
-    LF->>US: login(username, password)
-    US->>F: load() 已读取用户表
+    LF->>US: login(username, password)  (UserStore.java:73)
+    US->>F: load() 已读取用户表  (UserStore.java:21)
     US-->>LF: true/false
     LF-->>Main: 校验通过打开主菜单
 ```
 
 **关键实现细节：**
 
-- 密码**不落明文**：`UserStore.hash()` 使用 `MessageDigest.getInstance("SHA-256")` 生成十六进制摘要，`users.txt` 中只保存摘要。
-- `users.txt` 格式：每行 `用户名:密码摘要`（`:` 分隔），启动时 `load()` 解析；读文件失败时按空用户表处理，不影响游客模式进入。
-- `LoginFrame.isGuest` 与 `LoginFrame.userName` 是两个静态字段：前者决定能否存读档，后者写入存档表示归属。
+- 密码**不落明文**：`UserStore.hash()`（`UserStore.java:79`）使用 `MessageDigest.getInstance("SHA-256")` 生成十六进制摘要，`users.txt` 中只保存摘要。
+- `users.txt` 格式：每行 `用户名:密码摘要`（`:` 分隔），启动时 `load()`（`UserStore.java:21`）解析；读文件失败时按空用户表处理，不影响游客模式进入。
+- `LoginFrame.isGuest`（`LoginFrame.java:10`）与 `LoginFrame.userName`（`LoginFrame.java:12`）是两个静态字段：前者决定能否存读档，后者写入存档表示归属。
 
 ---
 
@@ -312,11 +312,11 @@ sequenceDiagram
 
 ```text
 「保存对局」按钮
-  └─ ChessController.saveGame()
-       └─ GamePersistenceUI.saveGame(board, boardPanel)
+  └─ ChessController.saveGame()                    ChessController.java:236
+       └─ GamePersistenceUI.saveGame(board, panel) GamePersistenceUI.java:17
             ├─ 游客校验（isGuest == true → 弹窗拒绝，直接 return）
             ├─ JFileChooser 选择文件（自动补全 .txt）
-            └─ new GameStore().save(board, file)
+            └─ new GameStore().save(board, file)   GameStore.java:25
                  ├─ 写表头 "#XQSAVE1"
                  ├─ 写 "Name" + LoginFrame.userName
                  ├─ 写 "TURN R|B"
@@ -328,20 +328,20 @@ sequenceDiagram
 
 ```text
 「读取对局」按钮
-  └─ ChessController.loadGame()
-       └─ GamePersistenceUI.loadGame(board, boardPanel, afterLoad)
+  └─ ChessController.loadGame()                          ChessController.java:241
+       └─ GamePersistenceUI.loadGame(board, panel, afterLoad)  GamePersistenceUI.java:44
             ├─ 游客校验
             ├─ JFileChooser 选择文件
-            └─ new GameStore().load(board, file)
+            └─ new GameStore().load(board, file)         GameStore.java:58
                  ├─ 校验表头 / 用户名 / TURN
                  ├─ 校验 10×9 棋盘编码 + 双方将帅各 1 枚 + 每方 ≤15 子
                  ├─ 校验 HISTORY 条数与每条 7 字段合法性
                  ├─ 全部通过后：
-                 │    board.clearPieces()
-                 │    board.setPieceAt(...)        // 恢复棋子
-                 │    board.restoreHistory(records) // 恢复历史 + 重建悔棋栈
-                 │    board.setTurn(redTurn)
-                 │    board.resetGameState()
+                 │    board.clearPieces()                Board.java:260
+                 │    board.setPieceAt(...)              Board.java:269  // 恢复棋子
+                 │    board.restoreHistory(records)      Board.java:247  // 恢复历史 + 重建悔棋栈
+                 │    board.setTurn(redTurn)             Board.java:277
+                 │    board.resetGameState()             Board.java:128
                  └─ 异常抛 SaveFormatException/IOException
             ├─ afterLoad.run()  // 刷新选中/上一步/将军特效/状态
             └─ 弹窗「读取成功」
@@ -386,25 +386,24 @@ flowchart TD
 对应的代码调用链：
 
 ```text
-BoardPanel.mouseClicked（由 ChessController 监听）
-  └─ ChessController.mouseClicked(event)
-       └─ ChessController.handleClick(row, col)
-            └─ Board.tryMove(fromRow, fromCol, toRow, toCol)
-                 ├─ MoveValidator.resolveMove(...)     // ① 走法预检
-                 │    ├─ 状态/边界/同点/无子/回合/友方占用检查
-                 │    └─ piece.canMove(board, ...)     // ② 七种棋子各自规则
-                 ├─ 吃将分支：gameState = RED_WIN/BLACK_WIN
-                 ├─ 试走 + CheckDetector.isInCheck()  // ③ 不能送将
-                 ├─ undoStack.push(UndoEntry)          // ④ 记录悔棋
-                 ├─ history.add(MoveRecord)            // ⑤ 记录历史
-                 ├─ turn = !turn                       // ⑥ 切换回合
-                 └─ CheckmateDetector.hasAnyLegalMove() // ⑦ 绝杀/困毙
-            └─ 返回 SUCCESS 后：
-                 ├─ clearSelection()
-                 ├─ updateStatus()        // StatusText.currentPlayer
-                 ├─ updateLastMoveLabel() // StatusText.lastMove
-                 ├─ updateCheckEffect()   // 被将军闪烁
-                 └─ gameTimer.onMoveCompleted()
+ChessController.mouseClicked(event)（监听到 BoardPanel 点击）   ChessController.java:64
+  └─ ChessController.handleClick(row, col)                   ChessController.java:79
+       └─ Board.tryMove(fromRow, fromCol, toRow, toCol)      Board.java:170
+            ├─ MoveValidator.resolveMove(...)                MoveValidator.java:10   // ① 走法预检
+            │    ├─ 状态/边界/同点/无子/回合/友方占用检查
+            │    └─ piece.canMove(board, ...)                Piece.java:26           // ② 七种棋子各自规则
+            ├─ 吃将分支：gameState = RED_WIN/BLACK_WIN
+            ├─ 试走 + CheckDetector.isInCheck()              CheckDetector.java:8    // ③ 不能送将
+            ├─ undoStack.push(UndoEntry)                     Board.java:170          // ④ 记录悔棋
+            ├─ history.add(MoveRecord)                       Board.java:170          // ⑤ 记录历史
+            ├─ turn = !turn                                  Board.java:170          // ⑥ 切换回合
+            └─ CheckmateDetector.hasAnyLegalMove()           CheckmateDetector.java:7 // ⑦ 绝杀/困毙
+       └─ 返回 SUCCESS 后：
+            ├─ clearSelection()                              ChessController.java:274
+            ├─ updateStatus()                                ChessController.java:253 // StatusText.currentPlayer
+            ├─ updateLastMoveLabel()                         ChessController.java:75  // StatusText.lastMove
+            ├─ updateCheckEffect()                           ChessController.java:258 // 被将军闪烁
+            └─ gameTimer.onMoveCompleted()                   GameTimer.java:62
 ```
 
 #### 4.2 七种棋子走法规则详解
@@ -424,10 +423,10 @@ BoardPanel.mouseClicked（由 ChessController 监听）
 **棋子走法调用链（以“马”为例）：**
 
 ```text
-Board.tryMove(...)
-  └─ MoveValidator.resolveMove(...)          // 先做通用预检
-       └─ piece.canMove(board, fromRow, fromCol, toRow, toCol)
-            └─ HorsePiece.canMove(...)
+Board.tryMove(...)                          Board.java:170
+  └─ MoveValidator.resolveMove(...)          MoveValidator.java:10  // 先做通用预检
+       └─ piece.canMove(board, fromRow, fromCol, toRow, toCol)  Piece.java:26
+            └─ HorsePiece.canMove(...)       HorsePiece.java:13
                  ├─ dr=abs(toRow-fromRow), dc=abs(toCol-fromCol)
                  ├─ 校验 (dr==2 && dc==1) || (dr==1 && dc==2)
                  ├─ 计算马腿：dr==2 时 (toRow+fromRow)/2，否则 (toCol+fromCol)/2
@@ -442,9 +441,9 @@ Board.tryMove(...)
 2. **将帅照面**：双方将/帅同列且中间无子 → 也判被将军（对应规则“将帅不得照面”）。
 
 ```text
-Board.isCheck()                        // 当前行动方是否被将军
-  └─ CheckDetector.isInCheck(this, turn)
-       ├─ findGeneral(isRed) 定位己方将/帅
+Board.isCheck()                        Board.java:164   // 当前行动方是否被将军
+  └─ CheckDetector.isInCheck(this, turn)   CheckDetector.java:8
+       ├─ findGeneral(isRed) 定位己方将/帅   Board.java:151
        ├─ 遍历敌方棋子，任一 canMove 到将帅位置 → true
        └─ 将帅照面检查（同列 + 中间无子）→ true
 ```
@@ -464,10 +463,10 @@ Board.isCheck()                        // 当前行动方是否被将军
 - 若**一个都没有**：`endReason = 被将军 ? "绝杀" : "困毙"`，当前行动方判负，对方获胜。
 
 ```text
-Board.tryMove(...) 成功走子并 turn=!turn 后
-  └─ CheckmateDetector.hasAnyLegalMove(board)
+Board.tryMove(...) 成功走子并 turn=!turn 后   Board.java:170
+  └─ CheckmateDetector.hasAnyLegalMove(board)  CheckmateDetector.java:7
        └─ 双重循环遍历己方每子每个目标点
-            └─ isMoveSafe(...)：piece.canMove + 试走 + CheckDetector 安全
+            └─ isMoveSafe(...)：piece.canMove + 试走 + CheckDetector 安全   CheckmateDetector.java:27
                  └─ 存在任一 → true；否则 false
 ```
 
@@ -475,10 +474,10 @@ Board.tryMove(...) 成功走子并 turn=!turn 后
 
 | 评分项 | 实现位置 | 调用链 |
 |---|---|---|
-| 吃子 | `Board.tryMove()` | 目标点有敌子 → 覆盖；被吃子记入 `UndoEntry.captured` 与 `MoveRecord.capturedName` |
-| 认输 | `ChessController.giveUp()` | 当前回合方认输 → `endGame("对方认输")` |
-| 和棋 | `ChessController.offerDraw()` | 弹出确认框，双方同意 → `endGame("双方和棋")` |
-| 上一步显示 | `StatusText.lastMove()` | 取 `history` 最后一条，格式 `上一步：马 A1 -> C2（吃掉车）` |
+| 吃子 | `Board.tryMove()`（`Board.java:170`） | 目标点有敌子 → 覆盖；被吃子记入 `UndoEntry.captured` 与 `MoveRecord.capturedName` |
+| 认输 | `ChessController.giveUp()`（`ChessController.java:216`） | 当前回合方认输 → `endGame("对方认输")`（`ChessController.java:189`） |
+| 和棋 | `ChessController.offerDraw()`（`ChessController.java:224`） | 弹出确认框，双方同意 → `endGame("双方和棋")` |
+| 上一步显示 | `StatusText.lastMove()`（`StatusText.java:19`） | 取 `history` 最后一条，格式 `上一步：马 A1 -> C2（吃掉车）` |
 
 **上一步显示坐标换算：** 内部坐标 `(row,col)` 转换为界面习惯 `列字母 A-I + 行号 1-10`：
 
@@ -521,8 +520,8 @@ stateDiagram-v2
 
 ```text
 鼠标点击
-  └─ ChessController.mouseClicked(event)
-       └─ BoardPanel.getIntersectionAt(x, y)
+  └─ ChessController.mouseClicked(event)      ChessController.java:64
+       └─ BoardPanel.getIntersectionAt(x, y)  BoardPanel.java:47
             ├─ col = round((x - MARGIN) / CELL_SIZE)
             ├─ row = round((y - MARGIN) / CELL_SIZE)
             ├─ 越界 → 返回 null
@@ -558,9 +557,9 @@ private final Deque<UndoEntry> undoStack = new ArrayDeque<>();
 
 ```text
 「悔棋」按钮
-  └─ ChessController.undoMove()
+  └─ ChessController.undoMove()              ChessController.java:172
        ├─ 未开始/已结束/暂停 → 直接忽略
-       └─ Board.undoMove()
+       └─ Board.undoMove()                   Board.java:222
             ├─ undoStack 空 → return false → 弹窗「当前没有可悔的棋步」
             ├─ UndoEntry entry = undoStack.pop()
             ├─ pieces[toRow][toCol] = entry.captured   // 恢复被吃子
@@ -570,11 +569,11 @@ private final Deque<UndoEntry> undoStack = new ArrayDeque<>();
             ├─ gameState = PLAYING; endReason = null   // 恢复对局状态
             └─ return true
        └─ 成功后：
-            ├─ clearSelection()
-            ├─ updateStatus()
-            ├─ updateLastMoveLabel()
-            ├─ updateCheckEffect()
-            └─ gameTimer.onMoveUndone()   // 收回 +5 秒并换回计时方
+            ├─ clearSelection()               ChessController.java:274
+            ├─ updateStatus()                 ChessController.java:253
+            ├─ updateLastMoveLabel()          ChessController.java:75
+            ├─ updateCheckEffect()            ChessController.java:258
+            └─ gameTimer.onMoveUndone()       GameTimer.java:74   // 收回 +5 秒并换回计时方
 ```
 
 **悔棋的时间回退**（`GameTimer.onMoveUndone()`）：
@@ -603,37 +602,37 @@ else           blackBankMs = max(0, blackBankMs - INCREMENT_MS);
 **调用链：**
 
 ```text
-gameTimer.start()                       // 开局（第一次点「开始对局」）
+gameTimer.start()                       GameTimer.java:38   // 开局（第一次点「开始对局」）
   └─ running=true; lastTickAt=now; ticker.start()
 
 ticker 每 100ms 触发一次
-  └─ GameTimer.tick()
-       ├─ advance(now - lastTickAt)
+  └─ GameTimer.tick()                    GameTimer.java:112
+       ├─ advance(now - lastTickAt)      GameTimer.java:123
        │    ├─ 当前方 bankMs 扣减 delta
        │    ├─ moveElapsedMs 累加
        │    └─ bank 耗尽 或 步时超限 → stopClock + listener.onTimeout(redToMove)
-       └─ listener.onTick() → ChessController.refreshTimerLabel()
+       └─ listener.onTick() → ChessController.refreshTimerLabel()  ChessController.java:210
 
 走子成功
-  └─ GameTimer.onMoveCompleted()
+  └─ GameTimer.onMoveCompleted()         GameTimer.java:62
        ├─ 当前方 bank += 5s
        ├─ moveElapsedMs = 0
        └─ redToMove = !redToMove   // 换对方计时
 
 暂停/继续
-  ├─ pause()  → ticker.stop()，冻结计时
-  └─ resume() → lastTickAt=now, ticker.start()
+  ├─ pause()  → ticker.stop()，冻结计时   GameTimer.java:92
+  └─ resume() → lastTickAt=now, ticker.start()  GameTimer.java:102
 ```
 
 **超时判负：**
 
 ```text
-GameTimer.advance() 检测超时
+GameTimer.advance() 检测超时           GameTimer.java:123
   └─ listener.onTimeout(redTimedOut)
-       └─ ChessController.handleTimeout(redTimedOut)
-            └─ endGame(winner + "获胜（超时）", ...)
+       └─ ChessController.handleTimeout(redTimedOut)  ChessController.java:202
+            └─ endGame(winner + "获胜（超时）", ...)   ChessController.java:189
                  ├─ gameEnded = true
-                 ├─ gameTimer.stopClock()
+                 ├─ gameTimer.stopClock()             GameTimer.java:86
                  └─ 弹窗宣布胜负
 ```
 
@@ -648,12 +647,13 @@ GameTimer.advance() 检测超时
 - **防抖动**：状态栏标签按最长可能文本预置 `PreferredSize`，将军/读秒/终局提示变长时棋盘不偏移。
 
 ```text
-ChessFrame 构造
-  ├─ styledButton(text, primary)  → new StyledButton(...)
-  │    └─ paintComponent() 自绘渐变圆角
-  └─ BoardPanel.paintComponent()
-       ├─ drawBoard(g)   // 网格 + 九宫 + 楚河汉界
-       └─ drawPieces(g)  // 每枚棋子 drawModernPiece + 文字
+ChessFrame 构造                     ChessFrame.java:108
+  ├─ styledButton(text, primary)    ChessFrame.java:98  → new StyledButton(...)
+  │    └─ paintComponent() 自绘渐变圆角  ChessFrame.java:81
+  └─ BoardPanel.paintComponent()    BoardPanel.java:87
+       ├─ drawBoard(g)              BoardPanel.java:106  // 网格 + 九宫 + 楚河汉界
+       └─ drawPieces(g)             BoardPanel.java:169  // 每枚棋子 drawModernPiece + 文字
+            └─ drawModernPiece(g)   BoardPanel.java:136
 ```
 
 #### 6.4 被将军红圈闪烁特效
@@ -661,27 +661,27 @@ ChessFrame 构造
 被将军时，`ChessController.updateCheckEffect()` 定位当前行动方将/帅，调用 `BoardPanel.showCheck(row,col)`：
 
 ```text
-updateCheckEffect()
-  └─ board.isCheck() 为 true
-       └─ board.findGeneral(board.isRedTurn())
-            └─ boardPanel.showCheck(row, col)
+updateCheckEffect()                  ChessController.java:258
+  └─ board.isCheck() 为 true         Board.java:164
+       └─ board.findGeneral(board.isRedTurn())  Board.java:151
+            └─ boardPanel.showCheck(row, col)   BoardPanel.java:70
                  └─ checkTimer = Timer(350ms)：checkFlashVisible 翻转 + repaint()
-                      └─ drawPieces() 中在将/帅位置画红色粗圈（闪烁）
+                      └─ drawPieces() 中在将/帅位置画红色粗圈（闪烁）  BoardPanel.java:169
 ```
 
 #### 6.5 上一步文字显示（高级/规范项）
 
-`StatusText.lastMove()` 从 `history` 取最后一条 `MoveRecord`，输出 `上一步：马 A1 -> C2（吃掉车）`，配合吃子信息。
+`StatusText.lastMove()`（`StatusText.java:19`）从 `history` 取最后一条 `MoveRecord`，输出 `上一步：马 A1 -> C2（吃掉车）`，配合吃子信息。
 
 #### 6.6 认输 / 求和（规范项 + 高级交互）
 
 ```text
-「认输」→ ChessController.giveUp()
-  └─ 当前回合方认输 → endGame(对方获胜（认输）)
+「认输」→ ChessController.giveUp()     ChessController.java:216
+  └─ 当前回合方认输 → endGame(对方获胜（认输）)  ChessController.java:189
 
-「求和」→ ChessController.offerDraw()
+「求和」→ ChessController.offerDraw()   ChessController.java:224
   └─ JOptionPane.showConfirmDialog「对方请求和棋，是否同意？」
-       ├─ 同意 → endGame(双方和棋)
+       ├─ 同意 → endGame(双方和棋)      ChessController.java:189
        └─ 拒绝 → 继续对局
 ```
 
@@ -705,15 +705,15 @@ sequenceDiagram
     participant CC as ChessController
     participant B as Board
 
-    M->>US: new UserStore("users.txt") → load()
-    M->>LF: new LoginFrame(store, Main::openStartScreen)
+    M->>US: new UserStore("users.txt") → load()  (UserStore.java:15)
+    M->>LF: new LoginFrame(store, Main::openStartScreen)  (LoginFrame.java:15)
     LF-->>M: 登录/注册/游客成功 → onSuccess.accept(username)
-    M->>SF: openStartScreen(username)
+    M->>SF: openStartScreen(username)  (Main.java:26)
     SF-->>M: 点击「开始对局」
-    M->>B: new Board() → initializePieces()
-    M->>CF: new ChessFrame(board, username)
-    M->>CC: new ChessController(board, panel, labels, buttons)
-    M->>CF: 绑定各按钮 ActionListener 到 CC
+    M->>B: new Board() → initializePieces()  (Board.java:55/60)
+    M->>CF: new ChessFrame(board, username)  (ChessFrame.java:108)
+    M->>CC: new ChessController(board, panel, labels, buttons)  (ChessController.java:33)
+    M->>CF: 绑定各按钮 ActionListener 到 CC  (Main.java:37)
     CF-->>M: setVisible(true)
 ```
 
@@ -731,21 +731,21 @@ sequenceDiagram
     participant T as GameTimer
 
     U->>BP: 点击起点棋子（选中）
-    BP->>CC: mouseClicked → handleClick → select()
+    BP->>CC: mouseClicked → handleClick → select()  (ChessController.java:64/79/269)
     U->>BP: 点击目标交叉点
-    BP->>CC: getIntersectionAt → handleClick(row,col)
-    CC->>B: tryMove(from,to)
-    B->>MV: resolveMove() 预检 + piece.canMove()
+    BP->>CC: getIntersectionAt → handleClick(row,col)  (BoardPanel.java:47, ChessController.java:79)
+    CC->>B: tryMove(from,to)  (Board.java:170)
+    B->>MV: resolveMove() 预检 + piece.canMove()  (MoveValidator.java:10)
     MV-->>B: 返回合法棋子
     B->>B: 试走一步
-    B->>CD: isInCheck(己方) → 送将检查
+    B->>CD: isInCheck(己方) → 送将检查  (CheckDetector.java:8)
     CD-->>B: false（安全）
     B->>B: 记录 history + undoStack，turn 切换
-    B->>CM: hasAnyLegalMove(对方)
+    B->>CM: hasAnyLegalMove(对方)  (CheckmateDetector.java:7)
     CM-->>B: true（对方还能走）→ PLAYING
     B-->>CC: MoveResult.SUCCESS
-    CC->>CC: clearSelection + updateStatus + updateLastMoveLabel + updateCheckEffect
-    CC->>T: onMoveCompleted()（+5s、换方计时）
+    CC->>CC: clearSelection + updateStatus + updateLastMoveLabel + updateCheckEffect  (ChessController.java:274/253/75/258)
+    CC->>T: onMoveCompleted()（+5s、换方计时）  (GameTimer.java:62)
     CC->>BP: repaint()
 ```
 
@@ -760,11 +760,11 @@ sequenceDiagram
     participant BP as BoardPanel
 
     U->>CC: 点击「悔棋」
-    CC->>B: undoMove()
+    CC->>B: undoMove()  (Board.java:222)
     B->>B: pop UndoEntry，恢复 moved/captured，删历史，turn 回退
     B-->>CC: true
-    CC->>T: onMoveUndone()（收回 5s、换回计时方）
-    CC->>CC: clearSelection/updateStatus/updateLastMoveLabel/updateCheckEffect
+    CC->>T: onMoveUndone()（收回 5s、换回计时方）  (GameTimer.java:74)
+    CC->>CC: clearSelection/updateStatus/updateLastMoveLabel/updateCheckEffect  (ChessController.java:274/253/75/258)
     CC->>BP: repaint()
 ```
 
@@ -780,17 +780,17 @@ sequenceDiagram
     participant F as 文件
 
     U->>CC: 点击「保存对局」
-    CC->>UI: saveGame(board, panel)
+    CC->>UI: saveGame(board, panel)  (GamePersistenceUI.java:17)
     UI->>UI: 游客校验 + JFileChooser
-    UI->>GS: save(board, file)
+    UI->>GS: save(board, file)  (GameStore.java:25)
     GS->>F: 写 #XQSAVE1/Name/TURN/ROW×10/HISTORY
     UI-->>U: 弹窗「保存成功」
 
     U->>CC: 点击「读取对局」
-    CC->>UI: loadGame(board, panel, afterLoad)
-    UI->>GS: load(board, file)
+    CC->>UI: loadGame(board, panel, afterLoad)  (GamePersistenceUI.java:44)
+    UI->>GS: load(board, file)  (GameStore.java:58)
     GS->>F: 读取并逐项校验
-    GS->>B: 校验通过 → clearPieces/setPieceAt/restoreHistory/setTurn/resetGameState
+    GS->>B: 校验通过 → clearPieces/setPieceAt/restoreHistory/setTurn/resetGameState  (Board.java:260/269/247/277/128)
     UI->>CC: afterLoad.run()
     UI-->>U: 弹窗「读取成功」
 ```

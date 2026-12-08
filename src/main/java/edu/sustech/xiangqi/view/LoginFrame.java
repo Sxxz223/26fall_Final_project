@@ -1,14 +1,6 @@
 package edu.sustech.xiangqi.view;
 
 import edu.sustech.xiangqi.user.UserStore;
-
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.JTextField;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -16,11 +8,18 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.function.Consumer;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
 
 // 登录窗口：用户注册、登录和游客模式三种进入方式，成功后通过回调打开游戏
 public final class LoginFrame extends JFrame {
     private static final long serialVersionUID = 1L;
-
+    public static boolean isGuest = false;
     public LoginFrame(UserStore store, Consumer<String> onSuccess) {
         super("中国象棋 - 登录");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -61,6 +60,7 @@ public final class LoginFrame extends JFrame {
         // 游客模式：无需注册直接进入
         guestButton.addActionListener(e -> {
             dispose();
+            isGuest = true;
             onSuccess.accept(null);
         });
 

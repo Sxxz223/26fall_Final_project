@@ -5,18 +5,18 @@ import edu.sustech.xiangqi.model.Piece;
 import edu.sustech.xiangqi.save.GameStore;
 import edu.sustech.xiangqi.timer.GameTimer;
 import edu.sustech.xiangqi.view.BoardPanel;
-
-import javax.swing.JFileChooser;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
-import javax.swing.filechooser.FileNameExtensionFilter;
+import edu.sustech.xiangqi.view.LoginFrame;
 import java.awt.Color;
 import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 // 处理点击和选中状态，并驱动对局计时
 public class ChessController extends MouseAdapter {
@@ -163,23 +163,26 @@ public class ChessController extends MouseAdapter {
 
     //保存对局：选择文件写入棋盘、回合与走棋历史，失败时弹窗提示
     public void saveGame() {
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("保存对局");
-        chooser.setFileFilter(new FileNameExtensionFilter("象棋存档 (*.txt)", "txt"));
-        chooser.setSelectedFile(new File("xiangqi-save.txt"));
-        if (chooser.showSaveDialog(boardPanel) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-        File file = ensureTxtExtension(chooser.getSelectedFile());
-        try {
-            new GameStore().save(board, file);
-            JOptionPane.showMessageDialog(boardPanel,
-                    "对局已保存到：\n" + file.getAbsolutePath(),
-                    "保存成功", JOptionPane.INFORMATION_MESSAGE);
-        } catch (IOException e) {
+        if (LoginFrame.isGuest != true) {
+            JFileChooser chooser = new JFileChooser();
+            chooser.setDialogTitle("保存对局");
+            chooser.setFileFilter(new FileNameExtensionFilter("象棋存档 (*.txt)", "txt"));
+            chooser.setSelectedFile(new File("xiangqi-save.txt"));
+            if (chooser.showSaveDialog(boardPanel) != JFileChooser.APPROVE_OPTION) {
+                return;
+            }
+            File file = ensureTxtExtension(chooser.getSelectedFile());
+            try {
+                new GameStore().save(board, file);
+                JOptionPane.showMessageDialog(boardPanel,
+                        "对局已保存到：\n" + file.getAbsolutePath(),
+                        "保存成功", JOptionPane.INFORMATION_MESSAGE);
+            } catch (IOException e) {
             JOptionPane.showMessageDialog(boardPanel,
                     "保存失败：" + e.getMessage(), "保存出错", JOptionPane.ERROR_MESSAGE);
+            }
         }
+        
     }
 
     //读取对局：校验通过后恢复棋盘、回合与历史；损坏存档弹窗提示且不影响当前局面

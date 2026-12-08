@@ -1,7 +1,6 @@
 package edu.sustech.xiangqi.model;
 
 import edu.sustech.xiangqi.model.Pieces.*;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -142,37 +141,13 @@ public class Board {
 
     //
     public MoveResult tryMove(int fromRow, int fromCol, int toRow, int toCol) {
-        // 对局结束后不再接受走子
-        if (gameState != GameState.PLAYING) {
-            return MoveResult.ILLEGAL;
-        }
-
-        if (!isInside(fromRow, fromCol) || !isInside(toRow, toCol)) {
-            return MoveResult.ILLEGAL;
-        }
-        if (fromRow == toRow && fromCol == toCol) {
-            return MoveResult.ILLEGAL;
-        }
-
-        Piece piece = getPieceAt(fromRow, fromCol);
+        // 走子前预检：越界/同点/无子/回合/己方占用/局部走法
+        Piece piece = MoveValidator.resolveMove(this, fromRow, fromCol, toRow, toCol);
         if (piece == null) {
             return MoveResult.ILLEGAL;
         }
 
-        // 回合检查，只允许当前一方移动自己的棋子
-        if (piece.isRed() != turn){
-            return MoveResult.ILLEGAL;
-        }
-
-        // 区分己方占用与敌方棋子，并实现吃子
         Piece target = getPieceAt(toRow, toCol);
-        if (target != null && target.isRed() == piece.isRed()) {
-            return MoveResult.ILLEGAL;
-        }
-
-        if (!piece.canMove(this, fromRow, fromCol, toRow, toCol)) {
-            return MoveResult.ILLEGAL;
-        }
 
         // 吃掉对方将/帅：对局结束，走子方获胜（不再切换回合）
         if (target instanceof GeneralPiece) {
@@ -186,31 +161,30 @@ public class Board {
             return MoveResult.SUCCESS;
         }
 
-        // 先试走一步，检查走完后己方将/帅是否安全（不能送将）
-        Piece captured = pieces[toRow][toCol];
+        // 试走一步，检查走后己方将/帅是否安全（不能送将）
+        Piece captured = getPieceAt(toRow, toCol);
         pieces[fromRow][fromCol] = null;
         pieces[toRow][toCol] = piece;
 
-        if (isInCheck(piece.isRed())) {
-            // 走完后仍被将军或造成将帅照面：撤销试走，提示正在将军
+        if (CheckDetector.isInCheck(this, piece.isRed())) {
             pieces[fromRow][fromCol] = piece;
             pieces[toRow][toCol] = captured;
             return MoveResult.SELF_CHECK;
         }
 
-        // 记录走棋历史与悔棋信息
+        // 记录历史与悔棋信息
         undoStack.push(new UndoEntry(fromRow, fromCol, toRow, toCol, piece, captured));
         history.add(new MoveRecord(fromRow, fromCol, toRow, toCol,
                 piece.isRed(), piece.getName(),
                 captured == null ? null : captured.getName()));
 
-        // 仅在成功移动后切换回合
+        // 仅成功移动后切换回合
         turn = !turn;
 
-        // 绝杀/困毙判断：新行动方无任何合法走法即告负
-        if (!hasAnyLegalMove()) {
+        // 绝杀/困毙判断
+        if (!CheckmateDetector.hasAnyLegalMove(this)) {
             gameState = turn ? GameState.BLACK_WIN : GameState.RED_WIN;
-            endReason = isInCheck(turn) ? "绝杀" : "困毙";
+            endReason = CheckDetector.isInCheck(this, turn) ? "绝杀" : "困毙";
         }
 
         return MoveResult.SUCCESS;
@@ -270,11 +244,6 @@ public class Board {
         gameState = GameState.PLAYING;
         endReason = null;
         return true;
-    }
-
-    //走子结果：成功 / 不符合走法规则 / 走后己方将帅被将军
-    public enum MoveResult {
-        SUCCESS, ILLEGAL, SELF_CHECK
     }
 
     //当前轮到行动的一方是否正被将军
@@ -353,10 +322,10 @@ public class Board {
         for (MoveRecord record : records) {
             history.add(record);
             undoStack.push(new UndoEntry(record.fromRow, record.fromCol, record.toRow, record.toCol,
-                    createPieceByName(record.red, record.pieceName),
+                    PieceFactory.createByName(record.red, record.pieceName),
                     record.capturedName == null
                             ? null
-                            : createPieceByName(!record.red, record.capturedName)));
+                            : PieceFactory.createByName(!record.red, record.capturedName)));
         }
     }
 
@@ -380,66 +349,6 @@ public class Board {
     //设置当前回合（读档恢复时使用）
     public void setTurn(boolean redTurn) {
         this.turn = redTurn;
-    }
-
-    //按颜色与名称创建棋子（悔棋恢复与存档读取共用）
-    public static Piece createPieceByName(boolean red, String name) {
-        switch (name) {
-            case "帅":
-            case "将":
-                return new GeneralPiece(red);
-            case "仕":
-            case "士":
-                return new AdvisorPiece(red);
-            case "相":
-            case "象":
-                return new ElephantPiece(red);
-            case "马":
-                return new HorsePiece(red);
-            case "车":
-                return new ChariotPiece(red);
-            case "炮":
-                return new CannonPiece(red);
-            case "兵":
-            case "卒":
-                return new SoldierPiece(red);
-            default:
-                return null;
-        }
-    }
-
-    //一条走棋记录
-    public static final class MoveRecord {
-        public final int fromRow;
-        public final int fromCol;
-        public final int toRow;
-        public final int toCol;
-        public final boolean red;          // 走子方
-        public final String pieceName;     // 棋子名称
-        public final String capturedName;  // 被吃棋子名称，null 表示未吃子
-
-        public MoveRecord(int fromRow, int fromCol, int toRow, int toCol,
-                          boolean red, String pieceName, String capturedName) {
-            this.fromRow = fromRow;
-            this.fromCol = fromCol;
-            this.toRow = toRow;
-            this.toCol = toCol;
-            this.red = red;
-            this.pieceName = pieceName;
-            this.capturedName = capturedName;
-        }
-
-        //用于界面展示的描述文本
-        public String describe() {
-            StringBuilder text = new StringBuilder();
-            text.append(red ? "红" : "黑").append(pieceName)
-                    .append(" (").append(fromRow).append(",").append(fromCol).append(")")
-                    .append("→(").append(toRow).append(",").append(toCol).append(")");
-            if (capturedName != null) {
-                text.append(" 吃 ").append(red ? "黑" : "红").append(capturedName);
-            }
-            return text.toString();
-        }
     }
 
     //悔棋所需的单步信息

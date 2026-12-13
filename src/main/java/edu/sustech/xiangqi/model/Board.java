@@ -1,6 +1,13 @@
 package edu.sustech.xiangqi.model;
 
-import edu.sustech.xiangqi.model.Pieces.*;
+import edu.sustech.xiangqi.model.Pieces.AdvisorPiece;
+import edu.sustech.xiangqi.model.Pieces.CannonPiece;
+import edu.sustech.xiangqi.model.Pieces.ChariotPiece;
+import edu.sustech.xiangqi.model.Pieces.ElephantPiece;
+import edu.sustech.xiangqi.model.Pieces.GeneralPiece;
+import edu.sustech.xiangqi.model.Pieces.HorsePiece;
+import edu.sustech.xiangqi.model.Pieces.SoldierPiece;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;

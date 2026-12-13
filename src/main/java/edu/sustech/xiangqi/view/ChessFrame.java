@@ -123,7 +123,7 @@ public final class ChessFrame extends JFrame {
         statusLabel.setText("对局结束：黑方获胜（吃掉对方将帅）");
         statusLabel.setPreferredSize(statusLabel.getPreferredSize());
         statusLabel.setText("当前玩家：红方");
-        timerLabel.setText("▶ 红方 25:00    黑方 25:00（读秒）");
+        timerLabel.setText("▶ 红方 25:00    黑方 25:00　步时 1:00（读秒）");
         timerLabel.setPreferredSize(timerLabel.getPreferredSize());
         timerLabel.setText("红方 25:00    黑方 25:00");
 

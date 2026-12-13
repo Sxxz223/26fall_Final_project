@@ -145,11 +145,15 @@ public class GameTimer {
         return activeBankMs() <= COUNTDOWN_MS;
     }
 
-    //计时标签显示文本：▶ 标记正在计时的一方（未开局时不显示），读秒时附加提示
+    //计时标签显示文本：▶ 标记正在计时的一方（未开局时不显示），
+    //对局中额外显示本步剩余时间（每步 1 分钟），读秒时附加提示
     public String displayText() {
         String text = String.format("%s 红方 %s    %s 黑方 %s",
                 running && redToMove ? "▶" : "　", format(redBankMs),
                 running && !redToMove ? "▶" : "　", format(blackBankMs));
+        if (running) {
+            text += String.format("　步时 %s", format(Math.max(0, MOVE_LIMIT_MS - moveElapsedMs)));
+        }
         if (paused) {
             text += "（暂停）";
         } else if (isCountdown()) {

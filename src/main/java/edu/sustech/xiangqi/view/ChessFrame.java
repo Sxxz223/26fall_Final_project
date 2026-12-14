@@ -77,7 +77,7 @@ public final class ChessFrame extends JFrame {
                     new RoundedBorder(ring), new EmptyBorder(7, 20, 7, 20)));
         }
 
-        @Override
+    
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,

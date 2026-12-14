@@ -8,7 +8,7 @@ public class CannonPiece extends Piece {
         super("炮", isRed);
     }
 
-    @Override
+
     public boolean canMove(Board board, int fromRow, int fromCol, int toRow, int toCol) {
         // 必须沿同一条横线或竖线移动
         if (fromRow != toRow && fromCol != toCol) {

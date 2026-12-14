@@ -9,7 +9,7 @@ public class SoldierPiece extends Piece {
         super(isRed ? "兵" : "卒", isRed);
     }
 
-    @Override
+
     public boolean canMove(Board board, int fromRow, int fromCol, int toRow, int toCol) {
         // 每次只能走一格
         if (Math.abs(toRow - fromRow) + Math.abs(toCol - fromCol) != 1) {

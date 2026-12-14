@@ -147,6 +147,7 @@ public class ChessController extends MouseAdapter {
         pauseButton.setText("暂停");
         gameTimer.restart();
         updateStatus();
+        updateLastMoveLabel();
     }
 
     //暂停/继续对局：暂停时冻结计时并锁定棋盘

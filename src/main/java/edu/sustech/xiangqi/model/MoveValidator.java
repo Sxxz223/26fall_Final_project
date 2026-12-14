@@ -4,9 +4,8 @@ package edu.sustech.xiangqi.model;
 public final class MoveValidator {
     private MoveValidator() {}
 
-    /**
-     * 预检通过返回要移动的棋子；任一规则不满足返回 null。
-     */
+  // 预检通过返回要移动的棋子；任一规则不满足返回 null。
+    
     public static Piece resolveMove(Board board,
                                     int fromRow, int fromCol,
                                     int toRow, int toCol) {

@@ -9,7 +9,7 @@ public class ElephantPiece extends Piece {
         super(isRed ? "相" : "象", isRed);
     }
 
-    @Override
+   
     public boolean canMove(Board board, int fromRow, int fromCol, int toRow, int toCol) { 
 
         if (Math.abs(toRow - fromRow) != 2 || Math.abs(toCol - fromCol) != 2) {

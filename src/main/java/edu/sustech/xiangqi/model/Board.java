@@ -171,7 +171,7 @@ public class Board {
         return CheckDetector.isInCheck(this, redTurn);
     }
 
-    // ===== 走子 =====
+    // 走子
 
     public MoveResult tryMove(int fromRow, int fromCol, int toRow, int toCol) {
         // 走子前预检：越界/同点/无子/回合/己方占用/局部走法
@@ -239,7 +239,7 @@ public class Board {
         return true;
     }
 
-    // ===== 历史与读档恢复 =====
+    // 历史与读档恢复 
 
     public List<MoveRecord> getHistory() {
         return Collections.unmodifiableList(history);

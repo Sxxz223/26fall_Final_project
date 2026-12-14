@@ -8,7 +8,7 @@ public class HorsePiece extends Piece {
         super("马", isRed);
     }
 
-    @Override
+  
     public boolean canMove(Board board, int fromRow, int fromCol, int toRow, int toCol) {
         int dr = Math.abs(toRow - fromRow);
         int dc = Math.abs(toCol - fromCol);

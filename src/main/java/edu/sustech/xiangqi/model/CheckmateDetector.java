@@ -23,7 +23,7 @@ public final class CheckmateDetector {
         return false;
     }
 
-    // 无副作用试走：验证走法规则与走后己方将帅安全
+    // 试走：调canMove验证走法规则，调isInCheck判断走后己方将帅会不会被将军
     private static boolean isMoveSafe(Board board,
                                       int fromRow, int fromCol,
                                       int toRow, int toCol, Piece piece) {

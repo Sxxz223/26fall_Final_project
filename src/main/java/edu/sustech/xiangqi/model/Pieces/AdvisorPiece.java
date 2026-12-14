@@ -3,7 +3,6 @@ package edu.sustech.xiangqi.model.Pieces;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
 
-// 仕/士：每次斜走一格，不能离开己方九宫
 public class AdvisorPiece extends Piece {
     public AdvisorPiece(boolean isRed) {
         super(isRed ? "仕" : "士", isRed);
@@ -16,12 +15,12 @@ public class AdvisorPiece extends Piece {
             return false;
         }
 
-        // 列必须在九宫范围（3~5）
+        // 列必须在九宫范围
         if (toCol < 3 || toCol > 5) {
             return false;
         }
 
-        // 行必须在己方九宫：红方 7~9，黑方 0~2
+        // 行必须在己方九宫
         if (isRed()) {
             return toRow >= 7 && toRow <= 9;
         } else {

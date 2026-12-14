@@ -3,7 +3,6 @@ package edu.sustech.xiangqi.model.Pieces;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
 
-// 炮：不吃子时沿直线走，吃子时必须隔一个棋子（炮架）
 public class CannonPiece extends Piece {
     public CannonPiece(boolean isRed) {
         super("炮", isRed);

@@ -17,20 +17,17 @@ public class SoldierPiece extends Piece {
         }
 
         if (isRed()) {
-            // 红方朝上走，不能后退
             if (toRow - fromRow > 0) {
                 return false;
             }
-            // 未过河（行 6~9）只能直走，过河后可以横走
             if (fromRow > 4 && fromCol != toCol) {
                 return false;
             }
         } else {
-            // 黑方朝下走，不能后退
             if (toRow - fromRow < 0) {
                 return false;
             }
-            // 未过河（行 0~4）只能直走，过河后可以横走
+
             if (fromRow < 5 && fromCol != toCol) {
                 return false;
             }

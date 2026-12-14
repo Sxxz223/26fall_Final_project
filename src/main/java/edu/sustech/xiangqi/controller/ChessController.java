@@ -8,7 +8,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.*;
 
-// 处理点击和选中状态，并驱动对局计时
+// 处理点击和选中状态&对局计时器
 public class ChessController extends MouseAdapter {
     private final Board board;
     private final BoardPanel boardPanel;
@@ -18,16 +18,15 @@ public class ChessController extends MouseAdapter {
     private final JButton restartButton;
     private final JButton giveupButton;
     private final JButton drawButton;
-    private final JLabel lastMoveLabel;
-    private final GameTimer gameTimer = new GameTimer();
+    private final JLabel lastMoveLabel;//上一步显示器
+    private final GameTimer gameTimer = new GameTimer();//计时器
 
-    // 对局因超时结束后锁定棋盘；暂停期间同样不响应走子与悔棋；
-    // 点击"开始对局"前对局尚未开始，棋盘与计时均保持静止
-    private boolean gameEnded = false;
+    // 控制游戏时间流三变量
+    private boolean gameEnded = false;//这里所有结束相关指令endGame()都会动这个
     private boolean paused = false;
     private boolean started = false;
 
-    // 当前选中的棋子位置（-1 表示未选中）
+    // 棋子点击器：当前选中的棋子位置（-1 表示未选中）
     private final SelectionState selection = new SelectionState();
 
     public ChessController(Board board, BoardPanel boardPanel,
@@ -42,7 +41,7 @@ public class ChessController extends MouseAdapter {
         this.restartButton = restartButton;
         this.giveupButton = giveupButton;
         this.drawButton = drawButton;
-        restartButton.setText("开始对局"); // 进入界面先等待玩家点击开始
+        restartButton.setText("开始对局"); 
         gameTimer.setListener(new GameTimer.Listener() {
             @Override
             public void onTick() {
@@ -66,7 +65,7 @@ public class ChessController extends MouseAdapter {
             return;
         }
 
-        Point position = boardPanel.getIntersectionAt(event.getX(), event.getY());
+        Point position = boardPanel.getIntersectionAt(event.getX(), event.getY());//换算一下坐标
         if (position != null) {
             handleClick(position.y, position.x);
         }
@@ -198,7 +197,7 @@ public class ChessController extends MouseAdapter {
                 JOptionPane.INFORMATION_MESSAGE);
     }
 
-    //超时判负：停止计时、锁定棋盘并宣布胜负
+    //超时判负
     private void handleTimeout(boolean redTimedOut) {
         String loser = redTimedOut ? "红方" : "黑方";
         String winner = redTimedOut ? "黑方" : "红方";
@@ -206,7 +205,7 @@ public class ChessController extends MouseAdapter {
                 loser + "超时判负，" + winner + "获胜！", false);
     }
 
-    //刷新计时标签，读秒时红色警示
+    //刷新计时标签&红色警示
     private void refreshTimerLabel() {
         timerLabel.setText(gameTimer.displayText());
         timerLabel.setForeground(gameTimer.isCountdown() ? new Color(211, 47, 47) : Color.BLACK);

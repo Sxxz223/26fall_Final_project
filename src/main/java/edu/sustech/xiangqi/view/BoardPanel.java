@@ -17,7 +17,7 @@ public final class BoardPanel extends JPanel {
     private int highlightedRow = -1;
     private int highlightedCol = -1;
 
-    // 被将军特效：将/帅位置红圈闪烁
+    // 被将军闪红
     private final Timer checkTimer;
     private boolean checkFlashVisible = true;
     private int checkRow = -1;
@@ -43,7 +43,7 @@ public final class BoardPanel extends JPanel {
         return MARGIN + row * CELL_SIZE;
     }
 
-    // 返回交叉点坐标
+    // 这里是把像素换成棋子坐标的换算
     public Point getIntersectionAt(int x, int y) {
         int col = (int) Math.round((x - MARGIN) / (double) CELL_SIZE);
         int row = (int) Math.round((y - MARGIN) / (double) CELL_SIZE);

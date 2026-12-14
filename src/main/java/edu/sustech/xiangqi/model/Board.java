@@ -7,7 +7,6 @@ import edu.sustech.xiangqi.model.Pieces.ElephantPiece;
 import edu.sustech.xiangqi.model.Pieces.GeneralPiece;
 import edu.sustech.xiangqi.model.Pieces.HorsePiece;
 import edu.sustech.xiangqi.model.Pieces.SoldierPiece;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,7 +52,7 @@ public class Board {
 
     // 棋盘数据与回合
     private final Piece[][] pieces = new Piece[ROWS][COLS];
-    private boolean turn = true; // true=红方行动
+    private boolean redTurn = true; // true=红方行动
 
     // 走棋历史与悔棋栈
     private final List<MoveRecord> history = new ArrayList<>();
@@ -114,7 +113,7 @@ public class Board {
             }
         }
         initializePieces();
-        turn = true;
+        redTurn = true;
         history.clear();
         undoStack.clear();
         gameState = GameState.PLAYING;
@@ -140,7 +139,7 @@ public class Board {
     // ===== 棋盘查询 =====
 
     public boolean isRedTurn() {
-        return turn;
+        return redTurn;
     }
 
     public boolean isInside(int row, int col) {
@@ -169,7 +168,7 @@ public class Board {
 
     // 当前行动方是否正被将军
     public boolean isCheck() {
-        return CheckDetector.isInCheck(this, turn);
+        return CheckDetector.isInCheck(this, redTurn);
     }
 
     // ===== 走子 =====
@@ -213,12 +212,12 @@ public class Board {
                 captured == null ? null : captured.getName()));
 
         // 仅成功移动后切换回合
-        turn = !turn;
+        redTurn = !redTurn;
 
         // 绝杀/困毙判断：新行动方无任何合法走法即告负
         if (!CheckmateDetector.hasAnyLegalMove(this)) {
-            gameState = turn ? GameState.BLACK_WIN : GameState.RED_WIN;
-            endReason = CheckDetector.isInCheck(this, turn) ? "绝杀" : "困毙";
+            gameState = redTurn ? GameState.BLACK_WIN : GameState.RED_WIN;
+            endReason = CheckDetector.isInCheck(this, redTurn) ? "绝杀" : "困毙";
         }
 
         return MoveResult.SUCCESS;
@@ -234,7 +233,7 @@ public class Board {
         pieces[entry.toRow][entry.toCol] = entry.captured;
         pieces[entry.fromRow][entry.fromCol] = entry.moved;
         history.remove(history.size() - 1);
-        turn = entry.moved.isRed();
+        redTurn = entry.moved.isRed();
         gameState = GameState.PLAYING;
         endReason = null;
         return true;
@@ -282,6 +281,6 @@ public class Board {
 
     // 设置当前回合（读档恢复时使用）
     public void setTurn(boolean redTurn) {
-        this.turn = redTurn;
+        this.redTurn = redTurn;
     }
 }

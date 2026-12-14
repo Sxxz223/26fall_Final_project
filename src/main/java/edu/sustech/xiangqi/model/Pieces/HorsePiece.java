@@ -3,7 +3,6 @@ package edu.sustech.xiangqi.model.Pieces;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
 
-// 马：走"日"字，马腿被堵时不能走
 public class HorsePiece extends Piece {
     public HorsePiece(boolean isRed) {
         super("马", isRed);
@@ -27,7 +26,6 @@ public class HorsePiece extends Piece {
             stepCol = (toCol + fromCol) / 2;
         }
 
-        // 马腿被堵则不能走
         if (board.getPieceAt(stepRow, stepCol) != null) {
             return false;
         }

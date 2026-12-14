@@ -5,7 +5,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.*;
 
-//登录成功后的开始界面：点击"开始对局"才进入游戏
+//开始界面
 public final class StartFrame extends JFrame {
     private static final long serialVersionUID = 1L;
 

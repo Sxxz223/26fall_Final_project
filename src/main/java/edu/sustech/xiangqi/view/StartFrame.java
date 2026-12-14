@@ -68,12 +68,11 @@ public final class StartFrame extends JFrame {
         button.setPreferredSize(new Dimension(width, height));
         button.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         button.addMouseListener(new MouseAdapter() {
-            @Override
+           
             public void mouseEntered(MouseEvent event) {
                 button.setBackground(hoverBackground);
             }
 
-            @Override
             public void mouseExited(MouseEvent event) {
                 button.setBackground(background);
             }

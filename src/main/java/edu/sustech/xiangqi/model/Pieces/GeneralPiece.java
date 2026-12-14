@@ -9,7 +9,7 @@ public class GeneralPiece extends Piece {
         super(isRed ? "帅" : "将", isRed);
     }
 
-    @Override
+  
     public boolean canMove(Board board, int fromRow, int fromCol, int toRow, int toCol) {
 
         if (Math.abs(toRow - fromRow) + Math.abs(toCol - fromCol) != 1) {

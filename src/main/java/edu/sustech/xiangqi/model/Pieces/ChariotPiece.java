@@ -8,7 +8,7 @@ public class ChariotPiece extends Piece {
         super("车", isRed);
     }
 
-    @Override
+  
     public boolean canMove(Board board, int fromRow, int fromCol, int toRow, int toCol) {
 
         if (fromRow != toRow && fromCol != toCol) {

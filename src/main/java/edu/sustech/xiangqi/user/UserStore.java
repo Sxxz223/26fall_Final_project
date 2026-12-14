@@ -50,10 +50,8 @@ public class UserStore {
         }
     }
 
-    /**
-     * 注册新用户
-     * @return 是否注册成功；用户名已存在或用户名/密码为空时返回 false（防重复注册）
-     */
+   
+   
     public boolean register(String username, String password) {
         if (username == null || username.isEmpty() || password == null || password.isEmpty()) {
             return false;
@@ -66,10 +64,9 @@ public class UserStore {
         return true;
     }
 
-    /**
-     * 登录校验
-     * @return 用户名存在且密码正确时返回 true
-     */
+    
+     //登录校验
+   
     public boolean login(String username, String password) {
         String stored = users.get(username);
         return stored != null && stored.equals(hash(password));

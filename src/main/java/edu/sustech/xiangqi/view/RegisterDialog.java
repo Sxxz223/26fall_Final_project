@@ -5,7 +5,7 @@ import java.awt.*;
 import java.util.function.Consumer;
 import javax.swing.*;
 
-// 注册窗口：从登录窗口弹出，填写用户名和密码（需二次确认）创建新用户
+// 注册窗口：从登录窗口弹出，填写用户名和密码，创建新用户
 public final class RegisterDialog extends JDialog {
     private static final long serialVersionUID = 1L;
 
@@ -23,7 +23,6 @@ public final class RegisterDialog extends JDialog {
         JButton registerButton = new JButton("注册并进入游戏");
         JButton backButton = new JButton("返回");
 
-        // 注册：校验非空与两次密码一致，用户名重复时提示（防重复注册）
         registerButton.addActionListener(e -> {
             String username = usernameField.getText().trim();
             String password = new String(passwordField.getPassword());

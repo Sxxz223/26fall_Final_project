@@ -3,13 +3,12 @@ package edu.sustech.xiangqi.timer;
 import javax.swing.Timer;
 
 // 对局计时器：每方总时间 25 分钟，每步限时 1 分钟，每走一步加 5 秒；
-// 总时间剩 30 秒进入读秒提示；任意超时判负并停止计时
 public class GameTimer {
     public interface Listener {
         // 每次时间变化时刷新界面
         void onTick();
 
-        // 超时判负：参数为超时一方（true=红方超时）
+        // 超时判负
         void onTimeout(boolean redTimedOut);
     }
 
@@ -58,7 +57,6 @@ public class GameTimer {
     }
 
     //走子完成：当前走子方加 5 秒，步时清零，换对方计时
-    //（超时后控制器已锁定棋盘，不会再触发本方法）
     public void onMoveCompleted() {
         if (redToMove) {
             redBankMs += INCREMENT_MS;
@@ -98,7 +96,7 @@ public class GameTimer {
         notifyTick();
     }
 
-    //继续对局：从暂停处恢复计时
+    // 继续对局：从暂停处恢复计时
     public void resume() {
         if (!running || !paused) {
             return;
@@ -119,7 +117,7 @@ public class GameTimer {
         notifyTick();
     }
 
-    //推进时间并判定超时（包内可见，供测试精确驱动）
+    // 推进时间&超时判定
     void advance(long deltaMs) {
         if (deltaMs <= 0 || paused) {
             return;
@@ -140,13 +138,13 @@ public class GameTimer {
         }
     }
 
-    //当前走子方是否进入读秒（总时间 ≤ 30 秒）
+    // 当前走子方是否进入读秒
     public boolean isCountdown() {
         return activeBankMs() <= COUNTDOWN_MS;
     }
 
-    //计时标签显示文本：▶ 标记正在计时的一方（未开局时不显示），
-    //对局中额外显示本步剩余时间（每步 1 分钟），读秒时附加提示
+    // 标记正在计时的一方
+    // 显示本步剩余时间
     public String displayText() {
         String text = String.format("%s 红方 %s    %s 黑方 %s",
                 running && redToMove ? "▶" : "　", format(redBankMs),

@@ -162,7 +162,7 @@ public class GameStore {
                         fromRow, fromCol, toRow, toCol, red, fields[5], capturedName));
             }
 
-            // 全部校验通过，写入棋盘
+            // 全部校验通过才写入棋盘
             board.clearPieces();
             for (int row = 0; row < Board.ROWS; row++) {
                 for (int col = 0; col < Board.COLS; col++) {
@@ -194,7 +194,7 @@ public class GameStore {
         }
     }
 
-    //棋子名与颜色匹配校验：马/车/炮双方共用，其余名称区分红黑
+    //棋子名与颜色
     private boolean isValidName(boolean red, String name) {
         if (name.equals("马") || name.equals("车") || name.equals("炮")) {
             return true;

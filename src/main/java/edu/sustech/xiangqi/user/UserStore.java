@@ -75,7 +75,7 @@ public class UserStore {
         return stored != null && stored.equals(hash(password));
     }
 
-    //密码只保存 SHA-256 摘要，避免明文落盘
+    //密码SHA-256 摘要
     private static String hash(String password) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

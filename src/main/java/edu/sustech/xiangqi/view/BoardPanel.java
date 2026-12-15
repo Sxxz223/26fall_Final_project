@@ -25,7 +25,7 @@ public final class BoardPanel extends JPanel {
 
     public BoardPanel(Board board) {
         this.board = board;
-        setBackground(new Color(239, 218, 179));
+        setOpaque(false);
         setPreferredSize(new Dimension(
                 MARGIN * 2 + CELL_SIZE * (Board.COLS - 1),
                 MARGIN * 2 + CELL_SIZE * (Board.ROWS - 1)));
@@ -91,16 +91,6 @@ public final class BoardPanel extends JPanel {
         drawBoard(g);
         drawPieces(g);
         g.dispose();
-    }
-
-    private void drawGridLine(Graphics2D g, int fromRow, int fromCol, int toRow, int toCol) {
-        g.drawLine(screenX(fromCol), screenY(fromRow), screenX(toCol), screenY(toRow));
-    }
-
-    private void drawCenteredText(Graphics2D g, String text, int x, int y) {
-        FontMetrics metrics = g.getFontMetrics();
-        int baseline = y + (metrics.getAscent() - metrics.getDescent()) / 2;
-        g.drawString(text, x - metrics.stringWidth(text) / 2, baseline);
     }
 
     private void drawBoard(Graphics2D g) {

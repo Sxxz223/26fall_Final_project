@@ -157,8 +157,14 @@ public final class ChessFrame extends JFrame {
         statusBar.add(restartButton, BorderLayout.EAST);
 
         //实现窗口居中：GridBagLayout 是布局管理器
-        JPanel container = new JPanel(new GridBagLayout());
-        container.setBackground(new Color(239, 218, 179));
+        JPanel container = new JPanel(new GridBagLayout()) {
+            private final Image bg = new ImageIcon("aseets/game.gif").getImage();
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                g.drawImage(bg, 0, 0, getWidth(), getHeight(), this);
+            }
+        };
         JPanel center = new JPanel(new BorderLayout());
         center.setOpaque(false);
         center.add(statusBar, BorderLayout.NORTH);

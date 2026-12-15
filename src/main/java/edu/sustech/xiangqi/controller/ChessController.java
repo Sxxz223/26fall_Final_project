@@ -160,7 +160,7 @@ public class ChessController extends MouseAdapter {
             clearSelection();
             gameTimer.pause();
             statusLabel.setText("已暂停");
-            pauseButton.setText("继续对局");
+            pauseButton.setText("继续");
         } else {
             gameTimer.resume();
             updateStatus();

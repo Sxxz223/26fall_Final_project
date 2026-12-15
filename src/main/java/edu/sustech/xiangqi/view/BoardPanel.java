@@ -104,31 +104,8 @@ public final class BoardPanel extends JPanel {
     }
 
     private void drawBoard(Graphics2D g) {
-        g.setColor(new Color(117, 83, 51));
-        g.setStroke(new BasicStroke(1.5f));
-
-        for (int row = 0; row < Board.ROWS; row++) {
-            drawGridLine(g, row, 0, row, Board.COLS - 1);
-        }
-        for (int col = 0; col < Board.COLS; col++) {
-            if (col == 0 || col == Board.COLS - 1) {
-                drawGridLine(g, 0, col, Board.ROWS - 1, col);
-            } else {
-                drawGridLine(g, 0, col, 4, col);
-                drawGridLine(g, 5, col, Board.ROWS - 1, col);
-            }
-        }
-
-        // 上下九宫各有两条对角线。
-        drawGridLine(g, 0, 3, 2, 5);
-        drawGridLine(g, 0, 5, 2, 3);
-        drawGridLine(g, 7, 3, 9, 5);
-        drawGridLine(g, 7, 5, 9, 3);
-
-        g.setFont(new Font(Font.SERIF, Font.BOLD, 38));
-        int riverY = (screenY(4) + screenY(5)) / 2;
-        drawCenteredText(g, "楚 河", screenX(2), riverY);
-        drawCenteredText(g, "汉 界", screenX(6), riverY);
+        Image boardImage = new ImageIcon("aseets/board.png").getImage();
+        g.drawImage(boardImage, 0, 0, 690, 765, this);
     }
 
     private void drawPieces(Graphics2D g) {

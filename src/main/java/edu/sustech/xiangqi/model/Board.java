@@ -234,8 +234,8 @@ public class Board {
         pieces[entry.fromRow][entry.fromCol] = entry.moved;
         history.remove(history.size() - 1);
         redTurn = entry.moved.isRed();
-        gameState = GameState.PLAYING;
-        endReason = null;
+        //gameState = GameState.PLAYING;
+        //endReason = null;
         return true;
     }
 

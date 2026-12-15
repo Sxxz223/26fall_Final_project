@@ -47,7 +47,7 @@ public final class ChessFrame extends JFrame {
         }
     }
 
-    //圆角渐变按键：自绘底色与描边，悬停/按压有明暗反馈
+    //统一按键
     private static final class StyledButton extends JButton {
         private static final long serialVersionUID = 1L;
 
@@ -94,7 +94,7 @@ public final class ChessFrame extends JFrame {
         }
     }
 
-    //奢品风按键工厂：普通键深底金字，主键（重新开始）金底深字
+    //按键样式：主按钮（开始对局）和次按钮（其他功能）
     private static JButton styledButton(String text, boolean primary) {
         Color top = primary ? new Color(0xEFD49A) : new Color(0x343B44);
         Color bottom = primary ? new Color(0xD2AE72) : new Color(0x23282F);

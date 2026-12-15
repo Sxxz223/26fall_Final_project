@@ -84,20 +84,13 @@ public final class StartFrame extends JFrame {
         super("中国象棋 - 主菜单");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
-        //曜石黑渐变背景，与对局界面的奢品棋子呼应
         JPanel root = new JPanel(new GridBagLayout()) {
+            private final Image bg = new ImageIcon("aseets/menu.png").getImage();
+
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON);
-
-                g2.setPaint(new GradientPaint(0, 0, new Color(0x1B1F26),
-                        getWidth(), getHeight(), new Color(0x30363E)));
-                g2.fillRect(0, 0, getWidth(), getHeight());
-
-                g2.dispose();
+                g.drawImage(bg, 0, 0, getWidth(), getHeight(), this);
             }
         };
         root.setPreferredSize(new Dimension(680, 540));
@@ -114,7 +107,7 @@ public final class StartFrame extends JFrame {
         subtitle.setForeground(SILVER);
 
         startButton = buildButton("开 始 对 局", 260, 58,
-                GOLD, INK, new Color(0xF2D9A0), null, 22);
+                GOLD, GOLD, new Color(0x22262C), null, 22);
         exitButton = buildButton("退 出", 260, 46,
                 new Color(0x22262C), GOLD, new Color(0x2E343C),
                 BorderFactory.createLineBorder(GOLD_DIM, 1), 18);
